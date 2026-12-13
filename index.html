@@ -1,0 +1,717 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<script>try{var L=localStorage.getItem('jeux_lang'),M={"fr": "index.html", "en": "index-en.html", "de": "index-de.html", "ar": "index-ar.html"};if(L&&M[L]&&L!=='fr'&&!/[?&]stay/.test(location.search))location.replace(M[L])}catch(e){}</script>
+<style>.lgsw{display:inline-flex;gap:3px;background:rgba(0,0,0,.28);border-radius:999px;padding:3px;direction:ltr}.lgsw a{font:800 12px/1 system-ui,sans-serif;color:#fff;text-decoration:none;padding:7px 8px;border-radius:999px;min-width:30px;text-align:center;opacity:.75}.lgsw a.on{background:#fff;color:#1a0b2e;opacity:1}</style>
+<style>.lgrow{display:flex;justify-content:center;margin:2px 0 -6px}</style>
+
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Paroles Party</title>
+<meta name="claude:search" content="Jeu de karaoké où l'on complète les paroles de chansons, façon jeu télé, à partir de packs thématiques importés. On grimpe cinq paliers puis une chanson finale, on encaisse ou on risque sa cagnotte, on gagne des combos, des coffres à bonus, des trophées et de l'XP. Plateau nocturne rose, bleu et or avec confettis. Solo ou jusqu'à quatre joueurs sur le même téléphone.">
+<meta name="theme-color" content="#160a30">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Paroles">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="icon" href="icon-192.png" sizes="192x192" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;800;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: plateau télé du samedi soir, festif, généreux, sonore
+   IDEA: le plateau d'un jeu musical, projecteurs, échelle de paliers lumineuse
+   PICTURE: micro sous deux projecteurs, égaliseur, puis les paroles à trous elles-mêmes
+   COLOUR and TYPE: nuit violette, rose néon, bleu électrique, or; Lilita One + Nunito
+   LAYOUT: colonne mobile 560px, écrans successifs, input collé en bas */
+:root{color-scheme:dark;--bg:#160a30;--card:#ffffff14;--line:#ffffff26;--ink:#fff;--mute:#cbbdf3;--pink:#ff2e88;--blue:#2ec5ff;--gold:#ffd23f;--ok:#3ddc84;--ko:#ff4d5e;--vio:#b26bff}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;min-height:100dvh;color:var(--ink);font:16px/1.5 Nunito,system-ui,sans-serif;font-weight:600;background:radial-gradient(60% 40% at 10% 0%,#ff2e8850,transparent 70%),radial-gradient(55% 40% at 95% 5%,#2ec5ff40,transparent 70%),radial-gradient(80% 50% at 50% 105%,#b26bff50,transparent 70%),linear-gradient(#1d0b42,#120725);background-attachment:fixed;overflow-x:clip}
+h1,h2,h3,.disp{font-family:'Lilita One',Nunito,sans-serif;font-weight:400;line-height:1.05;margin:0;text-wrap:balance}
+h2{font-size:34px;margin:8px 0 14px}h3{font-size:22px;margin:18px 0 10px}
+#app{max-width:560px;margin:0 auto;padding:max(14px,env(safe-area-inset-top)) 16px max(28px,env(safe-area-inset-bottom))}
+.scr{display:none}.scr.on{display:block;animation:pop .35s ease}
+@keyframes pop{from{opacity:0;transform:translateY(12px) scale(.98)}}
+@keyframes pulse{to{filter:brightness(1.25);transform:scale(1.03)}}
+@keyframes lnIn{from{opacity:0;transform:translateX(-12px)}to{opacity:1;transform:none}}
+@keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+@keyframes bump{50%{transform:scale(1.18)}}
+.btn{font:inherit;font-weight:900;color:var(--ink);background:var(--card);border:2px solid var(--line);border-radius:16px;min-height:48px;padding:10px 16px;cursor:pointer;width:100%;transition:transform .1s}
+.btn:active,.ch:active,.bn:active{transform:scale(.95)}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.btn.big{font-family:'Lilita One';font-weight:400;font-size:26px;min-height:64px;border:0;box-shadow:0 6px 0 #0006}
+.pink{background:linear-gradient(#ff5aa3,#e0126c)!important;box-shadow:0 6px 0 #7a0a3c,0 0 34px #ff2e8866!important}
+.gold{background:linear-gradient(#ffe27a,#f5b400)!important;color:#3a2300!important;box-shadow:0 6px 0 #8a6200,0 0 34px #ffd23f55!important}
+.ghost{background:transparent;border-color:transparent;color:var(--mute)}
+.row{display:flex;gap:10px}.row>*{flex:1}.stack{display:grid;gap:12px}
+.fine{color:var(--mute);font-size:14px;text-align:center;margin:10px 0}
+.kicker{color:var(--gold);font-weight:900;text-align:center;margin:0}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="fx"></canvas>
+<div id="toasts"></div>
+<main id="app">
+
+<style>
+.hero{position:relative;height:clamp(230px,58vw,290px);margin:0 -16px}
+.hero svg{position:absolute;inset:0;width:100%;height:100%}
+.beam{transform-origin:top center;animation:sway 4s ease-in-out infinite alternate}
+.beam.b2{animation-delay:-2s}
+@keyframes sway{from{transform:rotate(-8deg)}to{transform:rotate(8deg)}}
+.note{animation:flo 3s ease-in-out infinite alternate}
+@keyframes flo{to{transform:translateY(-14px)}}
+.logo{position:absolute;left:0;right:0;bottom:4px;text-align:center;transform:rotate(-4deg)}
+.l1{display:block;font-family:'Lilita One';font-size:clamp(54px,16vw,86px);line-height:.9;color:var(--gold);text-shadow:0 4px 0 #e0126c,0 8px 0 #4a1680,0 0 40px #ffd23f80}
+.l2{display:inline-block;font-family:'Lilita One';font-size:clamp(34px,10vw,52px);background:var(--pink);padding:0 18px;border-radius:14px;transform:rotate(4deg);box-shadow:0 6px 0 #7a0a3c}
+.eq{display:flex;gap:5px;justify-content:center;height:34px;align-items:flex-end;margin:14px 0}
+.eq i{width:9px;height:100%;border-radius:5px;background:linear-gradient(var(--gold),var(--pink));animation:eqa .9s ease-in-out infinite alternate;transform-origin:bottom}
+@keyframes eqa{from{transform:scaleY(.2)}}
+.lvl{background:var(--card);border:2px solid var(--line);border-radius:18px;padding:12px 14px;margin-bottom:14px}
+.lvl-top{display:flex;justify-content:space-between;gap:8px;font-weight:900}
+.lvl-top span{color:var(--gold);white-space:nowrap}
+.bar{height:12px;border-radius:8px;background:#0006;margin-top:8px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;border-radius:8px;background:linear-gradient(90deg,var(--blue),var(--pink),var(--gold));transition:width 1.2s cubic-bezier(.2,.9,.3,1)}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:14px}
+.grid3 .btn{font-size:14px;padding:8px 6px}
+.grid3 small{display:block;color:var(--gold)}
+</style>
+<section class="scr on" id="s-home">
+  <div class="lgrow"><nav class="lgsw" aria-label="Langue / Language"><a href="index.html" class="on" lang="fr" title="Français" onclick="try{localStorage.setItem('jeux_lang','fr')}catch(e){}">FR</a><a href="index-en.html" class="" lang="en" title="English" onclick="try{localStorage.setItem('jeux_lang','en')}catch(e){}">EN</a><a href="index-de.html" class="" lang="de" title="Deutsch" onclick="try{localStorage.setItem('jeux_lang','de')}catch(e){}">DE</a><a href="index-ar.html" class="" lang="ar" title="العربية" onclick="try{localStorage.setItem('jeux_lang','ar')}catch(e){}">ع</a></nav></div>
+  <div class="hero" aria-hidden="true">
+    <svg viewBox="0 0 400 290" preserveAspectRatio="xMidYMid slice">
+      <defs>
+        <linearGradient id="bm" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+        <radialGradient id="mh" cx=".35" cy=".3"><stop offset="0" stop-color="#fff"/><stop offset=".5" stop-color="#c9c3d9"/><stop offset="1" stop-color="#5d5577"/></radialGradient>
+        <linearGradient id="mb" x1="0" x2="1"><stop offset="0" stop-color="#ff5aa3"/><stop offset="1" stop-color="#9c0a4c"/></linearGradient>
+      </defs>
+      <g class="beam" style="transform-box:fill-box"><polygon points="70,0 92,0 230,260 130,260" fill="url(#bm)" opacity=".35"/></g>
+      <g class="beam b2" style="transform-box:fill-box"><polygon points="308,0 330,0 270,260 170,260" fill="url(#bm)" opacity=".3"/></g>
+      <ellipse cx="200" cy="250" rx="120" ry="16" fill="#b26bff" opacity=".35"/>
+      <g transform="translate(200 40)">
+        <rect x="-13" y="58" width="26" height="92" rx="10" fill="url(#mb)"/>
+        <rect x="-13" y="58" width="8" height="92" rx="4" fill="#fff" opacity=".25"/>
+        <rect x="-20" y="50" width="40" height="14" rx="6" fill="#ffd23f"/>
+        <circle r="40" cy="22" fill="url(#mh)"/>
+        <g stroke="#3a3350" stroke-width="2" opacity=".45"><line x1="-36" y1="10" x2="36" y2="10"/><line x1="-39" y1="22" x2="39" y2="22"/><line x1="-36" y1="34" x2="36" y2="34"/><line x1="-12" y1="-15" x2="-12" y2="59"/><line x1="12" y1="-15" x2="12" y2="59"/></g>
+        <circle r="40" cy="22" fill="none" stroke="#fff" stroke-width="3" opacity=".6"/>
+      </g>
+      <g font-family="serif" font-size="40" fill="#ffd23f"><text class="note" x="60" y="120">♪</text><text class="note" x="320" y="100" fill="#2ec5ff" style="animation-delay:-1s">♫</text><text class="note" x="300" y="190" fill="#ff2e88" font-size="30" style="animation-delay:-2s">♪</text><text class="note" x="90" y="200" fill="#b26bff" font-size="30" style="animation-delay:-.5s">♫</text></g>
+    </svg>
+    <div class="logo"><span class="l1">Paroles</span><span class="l2">Party</span></div>
+  </div>
+  <div class="eq" aria-hidden="true"><i></i><i style="animation-delay:-.3s"></i><i style="animation-delay:-.6s"></i><i style="animation-delay:-.15s"></i><i style="animation-delay:-.45s"></i><i style="animation-delay:-.75s"></i><i style="animation-delay:-.2s"></i></div>
+  <div class="lvl"><div class="lvl-top"><b id="lvName"></b><span id="lvXp"></span></div><div class="bar"><i id="lvBar"></i></div></div>
+  <div class="row"><button class="btn big pink" id="soloGo">Solo</button><button class="btn big" data-go="setup" style="background:linear-gradient(#5fd6ff,#1592d6);box-shadow:0 6px 0 #0b5a85">À plusieurs</button></div>
+  <div class="row" style="margin-top:12px"><button class="btn big gold" id="dailyGo" style="font-size:20px">Défi du jour</button><button class="btn big" id="duelGo" style="font-size:20px;background:linear-gradient(#c79bff,#7b3fd6);box-shadow:0 6px 0 #3e1780">Duel</button></div>
+  <p class="fine" id="dailyInfo" style="margin:6px 0 0"></p>
+  <p class="fine" id="soloBest" style="margin-top:4px"></p>
+  <div class="grid3">
+    <button class="btn" data-go="tro">Trophées<small id="troCount"></small></button>
+    <button class="btn" data-go="songs">Packs<small id="mineCount"></small></button>
+    <button class="btn" data-go="opt">Réglages<small>&nbsp;</small></button>
+  </div>
+  <p class="fine">Record : <b id="best">0</b> pts · Parties jouées : <b id="games">0</b></p>
+  <p class="fine" id="homeHint"></p>
+</section>
+
+<style>
+.prow{display:flex;gap:8px;align-items:center;margin-bottom:8px}
+.pav{flex:none;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-family:'Lilita One';font-size:20px;color:#160a30}
+.inp{font:inherit;font-size:16px;font-weight:800;padding:12px;border-radius:12px;border:2px solid var(--line);background:#0007;color:#fff;width:100%}
+textarea.inp{min-height:170px;font-weight:600;resize:vertical}
+.x{flex:none;width:44px;height:44px;border-radius:12px;border:2px solid var(--line);background:var(--card);color:#fff;font-size:22px;cursor:pointer}
+.seg{display:flex;gap:8px}.seg .btn{flex:1}
+.seg .on{background:var(--blue);color:#06223a;border-color:#fff}
+.rules{background:var(--card);border-radius:16px;padding:12px 16px;margin:16px 0;font-size:15px;color:var(--mute)}
+.rules b{color:#fff}
+</style>
+<section class="scr" id="s-setup">
+  <h2>Qui joue ?</h2>
+  <div id="plist"></div>
+  <button class="btn" id="addP">+ Ajouter un joueur</button>
+  <h3>Options</h3>
+  <div class="chips" id="qopt"></div>
+  <h3>Packs en jeu</h3>
+  <style>.chips{display:flex;flex-wrap:wrap;gap:8px}.chips button{font:inherit;font-weight:900;font-size:14px;color:#fff;min-height:40px;padding:6px 12px;border-radius:999px;border:2px solid var(--c);background:color-mix(in srgb,var(--c) 30%,transparent);cursor:pointer}.chips button.off{background:transparent;opacity:.45;text-decoration:line-through}</style>
+  <div class="chips" id="pon"></div>
+  <h3>Nombre de tours</h3>
+  <div class="seg" id="tours"><button class="btn" data-t="1">1</button><button class="btn" data-t="3">3</button><button class="btn" data-t="5">5</button></div>
+  <div class="rules"><b>Le principe.</b> Chacun son tour, tu grimpes 5 paliers (3 à 7 mots à trouver) puis la chanson finale. Après chaque réussite : <b>encaisser</b> ta cagnotte, ou <b>continuer</b> au risque de tout perdre. Enchaîne les réussites pour le combo, ouvre des coffres, utilise tes bonus.</div>
+  <button class="btn big pink" id="start">C'est parti !</button>
+  <button class="btn ghost" data-go="home">Retour</button>
+</section>
+
+<style>
+.huge{font-size:clamp(48px,15vw,80px);text-align:center;margin:14px 0 20px;text-shadow:0 0 30px currentColor}
+.sb{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:0 0 22px}
+.sbi{padding:6px 14px;border-radius:999px;background:var(--card);border:2px solid var(--c);font-weight:900;white-space:nowrap}
+.sbi b{color:var(--gold)}
+.inv{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:-8px 0 22px}
+.inv span{background:#0006;border-radius:10px;padding:4px 10px;font-size:14px;font-weight:800}
+</style>
+<section class="scr" id="s-turn">
+  <p class="kicker" id="tTour"></p>
+  <h1 class="huge" id="tName"></h1>
+  <div class="sb" id="sb"></div>
+  <div class="inv" id="tInv"></div>
+  <button class="btn big pink" id="tGo">Je suis prêt·e !</button>
+  <button class="btn ghost" id="quit">Quitter la partie</button>
+</section>
+
+<style>
+.phead{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px;font-weight:900}
+.phead .pot-s{color:var(--gold);white-space:nowrap}
+.lad{display:grid;gap:6px;margin-bottom:18px}
+.rung{display:flex;justify-content:space-between;gap:8px;padding:9px 14px;border-radius:12px;background:var(--card);border:2px solid var(--line);font-weight:900;color:var(--mute)}
+.rung span:last-child{white-space:nowrap}
+.rung.done{background:linear-gradient(90deg,#ffd23f40,#ffd23f08);border-color:#ffd23f99;color:var(--gold)}
+.rung.now{background:linear-gradient(90deg,var(--pink),var(--vio));border-color:#fff;color:#fff;animation:pulse .8s infinite alternate}
+.rung.fin{border-style:dashed;border-color:var(--gold)}
+.choices{display:grid;gap:12px}
+.ch{font:inherit;color:#fff;text-align:left;padding:16px 18px;border-radius:20px;border:3px solid var(--c);background:linear-gradient(135deg,color-mix(in srgb,var(--c) 35%,transparent),#ffffff08);cursor:pointer;display:grid;gap:4px;transition:transform .1s}
+.ch b{font-family:'Lilita One';font-weight:400;font-size:26px;line-height:1.1}
+.ch small{color:var(--mute);font-size:14px}
+.chip{justify-self:start;display:inline-block;font-size:13px;font-weight:900;padding:2px 10px;border-radius:999px;background:var(--c,var(--blue));color:#160a30}
+</style>
+<section class="scr" id="s-pick">
+  <div class="phead"><span id="kName"></span><span class="pot-s" id="kPot"></span></div>
+  <div class="lad" id="ladder"></div>
+  <h3 id="kTitle">Choisis ta chanson</h3>
+  <div class="choices" id="choices"></div>
+</section>
+
+<style>
+.ptop{display:flex;align-items:center;gap:12px;margin-bottom:12px}
+.ptop .tt{flex:1}
+.ptop h3{margin:4px 0 0;font-size:22px}
+.ring{--p:100;flex:none;width:60px;height:60px;border-radius:50%;background:conic-gradient(var(--gold) calc(var(--p)*1%),#ffffff22 0);display:grid;place-items:center}
+.ring b{width:46px;height:46px;border-radius:50%;background:#1d0b42;display:grid;place-items:center;font-family:'Lilita One';font-weight:400;font-size:21px}
+.ring.warn{background:conic-gradient(var(--ko) calc(var(--p)*1%),#ffffff22 0);animation:pulse .5s infinite alternate}
+.lyr{background:#0007;border:2px solid var(--line);border-radius:22px;padding:18px 16px;font-size:clamp(18px,5vw,22px);font-weight:900;line-height:2;min-height:190px;box-shadow:inset 0 0 40px #b26bff30}
+.ln{opacity:0;animation:lnIn .45s forwards}
+.ln.dim{opacity:0;color:var(--mute);font-size:.85em}
+.slot{display:inline-block;min-width:3.2em;padding:0 7px;border-bottom:4px solid var(--blue);color:var(--blue);text-align:center;line-height:1.55;border-radius:8px 8px 0 0;background:#2ec5ff18;min-height:1.55em;vertical-align:bottom}
+.slot.fill{color:#fff}.slot.lock{color:var(--gold);border-color:var(--gold);background:#ffd23f18}
+.slot.ok{background:var(--ok);color:#06220f;border-color:#fff;animation:bump .3s}
+.slot.ko{background:var(--ko);color:#fff;border-color:#fff;animation:shake .35s}
+.slot s{opacity:.75;font-weight:700;margin-right:4px}
+.extra{color:var(--ko);font-size:14px;font-weight:900;margin-top:6px;min-height:20px}
+.bbar{display:flex;gap:10px;overflow-x:auto;padding:10px 4px 8px;margin:0 -4px}
+.bn{flex:none;display:flex;flex-direction:column;align-items:center;justify-content:center;width:68px;height:66px;border-radius:16px;border:2px solid var(--line);background:var(--card);color:#fff;font:inherit;font-weight:900;font-size:13px;position:relative;cursor:pointer}
+.bn .s{font-family:'Lilita One';font-weight:400;font-size:22px;color:var(--gold);line-height:1}
+.bn i{position:absolute;top:-7px;right:-7px;background:var(--pink);border-radius:11px;font-style:normal;font-size:13px;min-width:23px;height:23px;display:grid;place-items:center;padding:0 5px}
+.bn:disabled{opacity:.3;cursor:default}.bn.act{border-color:var(--gold);box-shadow:0 0 18px #ffd23f88}
+.qcm{display:grid;gap:8px;margin:4px 0 10px}
+.qcm button{font:inherit;font-weight:900;text-align:left;padding:12px 14px;border-radius:14px;border:2px solid var(--blue);background:#2ec5ff1c;color:#fff;cursor:pointer;min-height:48px}
+.ansrow{display:flex;gap:8px;position:sticky;bottom:max(8px,env(safe-area-inset-bottom));padding-top:6px}
+#ans{flex:1;font:inherit;font-size:18px;font-weight:800;padding:12px 14px;border-radius:16px;border:2px solid var(--blue);background:#160a30f0;color:#fff;min-height:58px}
+#val{width:auto;flex:none;font-size:20px;min-height:58px;padding:0 18px}
+.mic{width:auto;flex:none;min-height:58px;padding:0 16px;border:0;color:#fff;background:linear-gradient(#5fd6ff,#1592d6);box-shadow:0 5px 0 #0b5a85;display:flex;align-items:center;gap:6px}
+.mic svg{width:24px;height:24px}.mic.rec{background:linear-gradient(#ff6a7a,#d0102f);box-shadow:0 5px 0 #7a0a1c,0 0 24px #ff4d5e;animation:pulse .45s infinite alternate}
+.heard{color:var(--blue)}
+</style>
+<section class="scr" id="s-play">
+  <div class="ptop">
+    <div class="tt"><span class="chip" id="pCat"></span> <span class="chip" id="pPal" style="--c:var(--gold)"></span><h3 id="pTitle"></h3></div>
+    <div class="ring" id="ring"><b id="tm">60</b></div>
+  </div>
+  <div class="lyr" id="lyr"></div>
+  <div class="extra" id="extra"></div>
+  <div class="bbar" id="bbar"></div>
+  <div class="qcm" id="qcm"></div>
+  <style>.tiles{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:6px 0 10px}.tl{font:inherit;font-weight:900;font-size:17px;color:#160a30;background:linear-gradient(#fff,#e3dbff);border:0;border-radius:14px;padding:10px 14px;min-height:48px;box-shadow:0 4px 0 #6b55b8;cursor:pointer}.tl:disabled{opacity:.25;box-shadow:none}.tl:active{transform:translateY(3px)}
+  .duel{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:8px 0}.dz{font-family:'Lilita One';font-size:clamp(20px,6vw,28px);color:#160a30;border:0;border-radius:50%;aspect-ratio:1;max-height:34vh;width:100%;justify-self:center;background:radial-gradient(circle at 35% 30%,#fff9 0 10%,var(--c) 42%,color-mix(in srgb,var(--c) 55%,#000));box-shadow:0 9px 0 color-mix(in srgb,var(--c) 45%,#000);cursor:pointer;display:grid;place-items:center;padding:10px;line-height:1.05}.dz small{display:block;font-family:Nunito;font-weight:900;font-size:15px}.dz:disabled{opacity:.3}.dz.on{animation:pulse .4s infinite alternate;outline:4px solid #fff}
+  .dsc{display:flex;justify-content:center;gap:14px;font-family:'Lilita One';font-size:22px}</style>
+  <div class="tiles" id="tiles"></div>
+  <div class="dsc" id="dsc"></div>
+  <div class="duel" id="duel"></div>
+  <div class="ansrow"><button class="btn mic" id="mic" aria-label="Répondre à voix haute"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="8.5" y="2.5" width="7" height="12" rx="3.5" fill="currentColor"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3.5M8.5 21.5h7"/></svg><span id="micL">Chanter</span></button><input id="ans" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Tape les mots manquants…" aria-label="Mots manquants"><button class="btn pink" id="val">OK</button></div>
+</section>
+
+<style>
+.rtitle{font-size:clamp(46px,14vw,72px);text-align:center;margin:6px 0 8px;color:var(--gold);text-shadow:0 4px 0 #e0126c,0 0 30px #ffd23f80;transform:rotate(-3deg)}
+.rtitle.bad{color:#fff;text-shadow:0 4px 0 #7a0a3c}
+.combo{display:table;margin:0 auto 10px;background:linear-gradient(90deg,var(--pink),var(--vio));padding:4px 14px;border-radius:999px;font-family:'Lilita One';font-size:20px;animation:pulse .5s infinite alternate}
+#rLyr{font-size:18px;min-height:0;margin:10px 0}
+.bk{display:grid;gap:6px;margin:12px 0}
+.bk div{display:flex;justify-content:space-between;gap:8px;background:var(--card);padding:8px 12px;border-radius:12px;font-weight:900;opacity:0;animation:lnIn .3s forwards}
+.bk div span:last-child{color:var(--gold);white-space:nowrap}
+.pot{font-family:'Lilita One';font-size:clamp(46px,15vw,76px);color:var(--gold);text-align:center;line-height:1;text-shadow:0 0 30px #ffd23f88}
+.potl{text-align:center;color:var(--mute);font-weight:900;margin:12px 0 2px}
+.msg{text-align:center;font-weight:900;font-size:18px;margin:8px 0}
+#rBtns{display:grid;gap:12px;margin-top:18px}
+</style>
+<section class="scr" id="s-res">
+  <h1 class="rtitle" id="rTitle"></h1>
+  <div id="rCombo"></div>
+  <div class="lyr" id="rLyr"></div>
+  <div class="bk" id="rBk"></div>
+  <p class="potl" id="rPotL"></p>
+  <div class="pot" id="rPot"></div>
+  <p class="msg" id="rMsg"></p>
+  <div id="rBtns"></div>
+</section>
+
+<style>
+.pod{display:flex;align-items:flex-end;justify-content:center;gap:8px;margin:26px 0 18px}
+.pd{flex:1;max-width:130px;text-align:center;font-weight:900}
+.pd .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pd .sc{color:var(--gold)}
+.pd .st{margin-top:6px;border-radius:14px 14px 0 0;display:grid;place-items:start center;padding-top:8px;font-family:'Lilita One';font-size:34px;color:#160a30;box-shadow:inset 0 -10px 0 #0002}
+.others{display:grid;gap:6px;margin-bottom:14px}
+.others div{display:flex;justify-content:space-between;background:var(--card);border-radius:12px;padding:8px 12px;font-weight:900}
+.newt{display:grid;gap:6px;margin:10px 0}
+.newt div{background:linear-gradient(90deg,#ffd23f33,transparent);border:2px solid var(--gold);border-radius:12px;padding:8px 12px;font-weight:900}
+</style>
+<section class="scr" id="s-pod">
+  <p class="kicker">Fin de partie</p>
+  <h1 class="rtitle" id="podT" style="font-size:clamp(34px,10vw,54px)"></h1>
+  <div class="pod" id="pod"></div>
+  <div class="others" id="others"></div>
+  <div class="lvl"><div class="lvl-top"><b id="xpName"></b><span id="xpGain"></span></div><div class="bar"><i id="xpBar"></i></div></div>
+  <div class="newt" id="newT"></div>
+  <div class="stack"><button class="btn big pink" id="again">Rejouer</button><button class="btn" data-go="home">Accueil</button></div>
+</section>
+
+<style>
+.tg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.tc{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:14px 10px;text-align:center}
+.tc .ic{font-size:36px;line-height:1.2;color:#ffffff30;font-family:serif}
+.tc b{display:block}.tc small{color:var(--mute);font-size:13px;display:block;line-height:1.3;margin-top:4px}
+.tc.on{border-color:var(--gold);background:linear-gradient(#ffd23f26,transparent)}
+.tc.on .ic{color:var(--gold);text-shadow:0 0 18px var(--gold)}
+</style>
+<section class="scr" id="s-tro">
+  <h2>Trophées <span id="troN" style="color:var(--gold)"></span></h2>
+  <div class="tg" id="tg"></div>
+  <button class="btn ghost" data-go="home" style="margin-top:14px">Retour</button>
+</section>
+
+<style>
+.sl{display:grid;gap:8px;margin:12px 0}
+.sl div{display:flex;align-items:center;gap:10px;background:var(--card);border-radius:12px;padding:8px 8px 8px 14px;font-weight:900}
+.sl div span{flex:1}
+.err{color:var(--ko);font-weight:900;min-height:22px;margin:6px 0}
+details{margin-top:16px;background:var(--card);border-radius:14px;padding:10px 14px}
+summary{cursor:pointer;font-weight:900;min-height:32px}
+</style>
+<section class="scr" id="s-songs">
+  <h2>Packs de chansons</h2>
+  <p class="fine" style="text-align:left">Touche un pack : le jeu récupère les paroles en ligne.</p>
+  <div class="row" style="margin-bottom:12px"><button class="btn gold" id="allGo">Tout importer</button><button class="btn" id="stopGo" style="display:none;flex:none;width:auto">Pause</button></div>
+  <div class="packs" id="packs"></div>
+  <p class="msg" id="packMsg" style="font-size:15px"></p>
+  <style>.packs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.pk{font:inherit;color:#fff;text-align:left;padding:14px;border-radius:18px;border:3px solid var(--c);background:linear-gradient(135deg,color-mix(in srgb,var(--c) 35%,transparent),#ffffff08);cursor:pointer;display:grid;gap:2px;min-height:84px}.pk b{font-family:'Lilita One';font-weight:400;font-size:21px;line-height:1.1}.pk small{color:var(--mute);font-size:13px}.pk.done{opacity:.55}.pk:disabled{cursor:wait}</style>
+  <h3>Mes propres chansons</h3>
+  <p class="fine" style="text-align:left">Ajoute d'autres titres : elles restent sur cet appareil et entrent dans le tirage.</p>
+  <label class="btn big gold" for="file" style="display:flex;align-items:center;justify-content:center;cursor:pointer">Importer un fichier</label>
+  <input type="file" id="file" accept=".txt,.json,text/plain,application/json" multiple hidden>
+  <div class="rules" style="margin-top:12px"><b>Format .txt :</b> chaque chanson commence par une ligne <b>## Titre | Interprète</b>, suivie des paroles, un vers par ligne. Un fichier sans « ## » compte pour une seule chanson, titrée d'après le nom du fichier. Plusieurs fichiers à la fois, c'est possible. Une chanson déjà présente avec le même titre est remplacée.</div>
+  <h3>Recherche en ligne</h3>
+  <div class="row"><input class="inp" id="oq" placeholder="Titre et/ou artiste" aria-label="Recherche de chanson"><button class="btn pink" id="oGo" style="flex:none;width:auto">Chercher</button></div>
+  <div class="sl" id="oRes"></div>
+  <details><summary>Ajout en lot</summary>
+    <p class="fine" style="text-align:left">Une chanson par ligne, sous la forme « Titre - Artiste ». Le jeu cherche chaque titre et ajoute le premier résultat trouvé.</p>
+    <textarea class="inp" id="lot" style="min-height:140px" placeholder="Une chanson par ligne : Titre - Artiste" aria-label="Liste de chansons"></textarea>
+    <button class="btn gold" id="lotGo" style="margin-top:8px">Tout importer</button>
+    <p class="msg" id="lotMsg" style="font-size:15px"></p>
+  </details>
+  <p class="fine" style="text-align:left">Paroles fournies par LRCLIB, base libre et collaborative. Nécessite une connexion et la version installée du jeu (fichier ou site), pas l'aperçu dans Claude.</p>
+  <h3>Ou à la main</h3>
+  <div class="stack">
+    <input class="inp" id="sgT" maxlength="60" placeholder="Titre" aria-label="Titre">
+    <input class="inp" id="sgA" maxlength="60" placeholder="Interprète (facultatif)" aria-label="Interprète">
+    <textarea class="inp" id="sgL" placeholder="Colle les paroles ici, un vers par ligne" aria-label="Paroles"></textarea>
+  </div>
+  <div class="err" id="sgE"></div>
+  <button class="btn pink" id="sgAdd">Ajouter la chanson</button>
+  <details><summary id="slSum">Mes chansons</summary><div class="sl" id="sl"></div></details>
+  <details><summary>Sauvegarder / transférer</summary>
+    <p class="fine" style="text-align:left">Copie ta liste pour la coller sur un autre appareil.</p>
+    <div class="row"><button class="btn" id="exp">Copier ma liste</button><button class="btn" id="imp">Importer</button></div>
+    <textarea class="inp" id="impT" style="min-height:90px;margin-top:8px" placeholder="Colle ici une liste copiée" aria-label="Liste à importer"></textarea>
+  </details>
+  <button class="btn ghost" data-go="home" style="margin-top:10px">Retour</button>
+</section>
+
+<section class="scr" id="s-opt">
+  <h2>Réglages</h2>
+  <div class="stack">
+    <button class="btn" id="oSnd"></button>
+    <button class="btn" id="oSoft"></button>
+    <button class="btn" id="oTiles"></button>
+    <button class="btn" id="oFam"></button>
+    <h3>Chrono</h3>
+    <div class="seg" id="oTime"><button class="btn" data-s="45">45 s</button><button class="btn" data-s="60">60 s</button><button class="btn" data-s="90">90 s</button></div>
+    <h3>Progression</h3>
+    <button class="btn" id="oReset">Remettre XP et trophées à zéro</button>
+  </div>
+  <button class="btn ghost" data-go="home" style="margin-top:14px">Retour</button>
+</section>
+</main>
+
+<style>
+#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:60}
+#toasts{position:fixed;top:max(12px,env(safe-area-inset-top));left:12px;right:12px;display:grid;justify-items:center;gap:8px;z-index:70;pointer-events:none}
+.toast{background:#2a1060;border:2px solid var(--pink);padding:10px 16px;border-radius:16px;font-weight:900;display:flex;gap:10px;align-items:center;animation:pop .4s;box-shadow:0 10px 30px #0008;transition:.4s}
+.toast.gold{border-color:var(--gold);background:linear-gradient(90deg,#4a2c00,#2a1060)}
+.toast.out{opacity:0;transform:translateY(-20px)}
+.tr-i{font-size:30px;color:var(--gold);font-family:serif}
+.modal{position:fixed;inset:0;background:#000a;backdrop-filter:blur(4px);display:none;place-items:center;z-index:50;padding:20px}
+.modal.on{display:grid}
+.mbox{background:linear-gradient(#2a1060,#1a0940);border:3px solid var(--gold);border-radius:26px;padding:22px;text-align:center;max-width:360px;width:100%;animation:pop .3s}
+.chest{position:relative;display:block;width:150px;height:126px;margin:18px auto;border:0;background:none;cursor:pointer;animation:wob 1s infinite}
+.chest .box{position:absolute;bottom:0;left:0;right:0;height:74px;background:linear-gradient(#c77a2a,#7a3e0c);border:5px solid var(--gold);border-radius:6px 6px 16px 16px}
+.chest .box::after{content:'';position:absolute;left:50%;top:-10px;width:24px;height:28px;margin-left:-12px;background:var(--gold);border-radius:5px}
+.chest .lid{position:absolute;top:8px;left:-5px;right:-5px;height:48px;background:linear-gradient(#e8963d,#a85a18);border:5px solid var(--gold);border-radius:44px 44px 6px 6px;transform-origin:8% 100%;transition:transform .5s cubic-bezier(.3,1.6,.5,1);z-index:2}
+.chest.open{animation:none}.chest.open .lid{transform:rotate(-38deg) translateY(-18px)}
+.chest.open::before{content:'';position:absolute;inset:-50px;background:radial-gradient(circle,#ffd23fcc,transparent 62%);animation:pulse .5s infinite alternate}
+@keyframes wob{0%,100%{transform:rotate(0)}25%{transform:rotate(-7deg)}75%{transform:rotate(7deg)}}
+.bigs{font-family:'Lilita One';font-size:66px;color:var(--gold);text-shadow:0 0 30px var(--gold);line-height:1.1}
+</style>
+<div class="modal" id="modal"><div class="mbox" id="mbox"></div></div>
+
+<script>
+{
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const rnd=a=>a[Math.floor(Math.random()*a.length)];
+const shuf=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const LS={get(k,d){try{const v=localStorage.getItem('pp_'+k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem('pp_'+k,JSON.stringify(v));return true}catch(e){return false}}};
+let prof=LS.get('prof',{xp:0,best:0,games:0,tro:{},chests:0});
+let opts=LS.get('opts',{snd:true,soft:true,time:60});
+let mine=LS.get('mine',[]);
+const save=()=>{LS.set('prof',prof);LS.set('opts',opts);return LS.set('mine',mine)};
+let doneQ=LS.get('doneq',{});
+
+const CATS={c:{n:'Comptine',col:'#2ec5ff'},n:{n:'Noël',col:'#3ddc84'},p:{n:'Patrimoine',col:'#ffd23f'},m:{n:'Mes chansons',col:'#ff2e88'}};
+const BADW=new Set('putain pute putes salope salopes encule encules enculer nique niquer niquez ntm connard connards connasse bite bites couille couilles chatte merde merdes bordel enfoire enfoires batard batards tepu zgeg schneck beuh shit fuck fucking fucked motherfucker bitch bitches nigga niggas pussy dick ass hoe hoes weed coke cocaine sucer suce pd tchoin'.split(' '));
+const famCache=new Map();const isClean=x=>{const k=x.t+'|'+(x.a||'');if(!famCache.has(k))famCache.set(k,!norm(x.l).some(w=>BADW.has(w)));return famCache.get(k)};
+const famOn=()=>opts.family!==false;
+const famPool=()=>famOn()?mine.filter(isClean):mine;
+const allSongs=()=>{const off=opts.off||{},base=famPool(),a=base.filter(x=>!off[x.p||'m']);return(a.length>=4?a:base).map(x=>({t:x.t,c:x.p||'m',l:x.l,a:x.a}))};
+const cat=c=>{const p=PACKS.find(x=>x[0]===c);return p?{n:p[1],col:p[2]}:CATS.m};
+
+const PAL=[{n:3,p:10},{n:4,p:20},{n:5,p:30},{n:6,p:40},{n:7,p:50},{n:8,p:100,fin:true}];
+const PC=['#ff2e88','#2ec5ff','#ffd23f','#3ddc84'];
+const BON={ini:{s:'Aa',n:'Initiales',d:'Affiche la première lettre de chaque mot'},deux:{s:'2',n:'Deux mots',d:'Révèle deux mots de la réponse'},qcm:{s:'?',n:'3 choix',d:'Choisis parmi trois propositions'},x2:{s:'×2',n:'Double',d:'Double les points de ce palier'},temps:{s:'+20',n:'Chrono',d:'Ajoute 20 secondes au chrono'},bouc:{s:'◆',n:'Bouclier',d:'Sauve ta cagnotte en cas d\'erreur'}};
+const TRO=[['assidu','☼','Assidu','Défi du jour 3 jours de suite'],['dueliste','⚔','Duelliste','Gagner un duel'],['marathon','✪','Marathon','Atteindre la 5e manche en solo'],['marathon2','❂','Increvable','Atteindre la 10e manche en solo'],['premiere','♪','Première note','Réussir une chanson'],['sansfaute','✓','Sans filet','Réussir sans bonus'],['eclair','ϟ','Éclair','Valider avec 40 s ou plus'],['combo3','♫','En rythme','Combo de 3 réussites'],['combo6','∞','Inarrêtable','Combo de 6 réussites'],['sommet','▲','Sommet','Réussir le palier 5'],['finale','♛','Légende','Gagner la chanson finale'],['banquier','€','Banquier','Encaisser 150 pts d\'un coup'],['coffre','◆','Chasseur de trésor','Ouvrir 5 coffres'],['collec','❖','Collectionneur','Utiliser 4 bonus différents'],['bande','⁂','En bande','Jouer à 3 joueurs ou plus'],['parolier','✎','Parolier','Ajouter une chanson'],['xp1000','✦','Star montante','Atteindre 1 000 XP'],['xp5000','◉','Disque d\'or','Atteindre 5 000 XP']];
+const LV=[[0,'Chanteur de douche'],[200,'Choriste'],[600,'Fredonneur pro'],[1200,'Crooner'],[2500,'Diva du micro'],[5000,'Star du karaoké'],[9000,'Disque de platine'],[15000,'Légende vivante']];
+const lvl=xp=>{let i=0;while(i<LV.length-1&&xp>=LV[i+1][0])i++;const a=LV[i][0],b=LV[i+1]?LV[i+1][0]:a;return{i,name:LV[i][1],pct:b>a?(xp-a)/(b-a)*100:100}};
+
+/* son */
+let AC=null;
+function tone(f,d,type,v,t0){if(!opts.snd)return;try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();const t=AC.currentTime+(t0||0),o=AC.createOscillator(),g=AC.createGain();o.type=type||'sine';o.frequency.setValueAtTime(f,t);g.gain.setValueAtTime(v||.12,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(AC.destination);o.start(t);o.stop(t+d+.02)}catch(e){}}
+function snd(k){const S={tap:()=>tone(660,.06,'triangle',.07),ok:()=>tone(880,.13,'triangle',.13),ko:()=>tone(150,.28,'sawtooth',.09),tick:()=>tone(1250,.04,'square',.04),
+win:()=>[523,659,784,1047].forEach((f,i)=>tone(f,.25,'triangle',.14,i*.09)),lose:()=>[392,330,262].forEach((f,i)=>tone(f,.32,'sawtooth',.07,i*.16)),
+coin:()=>[988,1319].forEach((f,i)=>tone(f,.13,'square',.06,i*.07)),fan:()=>[523,523,523,698,880,1047].forEach((f,i)=>tone(f,.22,'triangle',.12,i*.11))};S[k]&&S[k]()}
+
+/* confettis */
+const cv=$('#fx'),cx=cv.getContext('2d');let parts=[],raf=0;
+const fit=()=>{cv.width=innerWidth*devicePixelRatio;cv.height=innerHeight*devicePixelRatio};addEventListener('resize',fit);fit();
+function boom(n,x,y){if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;const d=devicePixelRatio,cols=['#ff2e88','#2ec5ff','#ffd23f','#3ddc84','#b26bff','#ffffff'];for(let i=0;i<(n||120);i++){const a=Math.random()*Math.PI*2,s=4+Math.random()*10;parts.push({x:(x??.5)*cv.width,y:(y??.35)*cv.height,vx:Math.cos(a)*s*d,vy:(Math.sin(a)*s-7)*d,r:(3+Math.random()*5)*d,c:cols[i%6],rot:Math.random()*6,vr:Math.random()*.3-.15,life:100+Math.random()*60})}if(!raf)raf=requestAnimationFrame(loop)}
+function loop(){cx.clearRect(0,0,cv.width,cv.height);parts=parts.filter(p=>p.life-->0&&p.y<cv.height+40);for(const p of parts){p.vy+=.33*devicePixelRatio;p.vx*=.99;p.x+=p.vx;p.y+=p.vy;p.rot+=p.vr;cx.save();cx.translate(p.x,p.y);cx.rotate(p.rot);cx.fillStyle=p.c;cx.fillRect(-p.r,-p.r/2,p.r*2,p.r);cx.restore()}raf=parts.length?requestAnimationFrame(loop):0}
+
+function toast(html,cls){const d=document.createElement('div');d.className='toast '+(cls||'');d.innerHTML=html;$('#toasts').append(d);setTimeout(()=>d.classList.add('out'),2700);setTimeout(()=>d.remove(),3200)}
+function unlock(id){if(prof.tro[id])return;prof.tro[id]=Date.now();save();const t=TRO.find(x=>x[0]===id);if(G)G.newTro.push(id);setTimeout(()=>{toast(`<span class="tr-i">${t[1]}</span><div><b>Trophée débloqué !</b><br>${esc(t[2])}</div>`,'gold');snd('fan');boom(60,.5,.08)},900)}
+
+function go(id){$$('.scr').forEach(s=>s.classList.toggle('on',s.id==='s-'+id));scrollTo(0,0);({home:renderHome,tro:renderTro,songs:renderSongs,opt:renderOpt,setup:renderSetup})[id]?.()}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b){snd('tap');go(b.dataset.go)}});
+
+function renderHome(){const L=lvl(prof.xp);$('#lvName').textContent=`Niveau ${L.i+1} · ${L.name}`;$('#lvXp').textContent=prof.xp.toLocaleString('fr-FR')+' XP';$('#lvBar').style.width='0';requestAnimationFrame(()=>requestAnimationFrame(()=>$('#lvBar').style.width=L.pct+'%'));$('#best').textContent=prof.best;{const d=dailyStore(),n=d.scores.length;$('#dailyInfo').textContent=(n?`Défi du jour : ${n} joueur${n>1?'s':''}, meilleur ${d.scores[0].score} pts`:'Défi du jour : 5 chansons, les mêmes pour toute la famille')+(prof.dStreak?` · série de ${prof.dStreak} j`:'')}$('#soloBest').textContent=prof.soloBest?`Record solo : ${prof.soloBest} pts`:'Solo : 3 vies, des manches sans fin. À plusieurs : jusqu\'à 4 joueurs.';$('#games').textContent=prof.games;$('#troCount').textContent=Object.keys(prof.tro).length+'/'+TRO.length;$('#mineCount').textContent=mine.length+' titres';$('#homeHint').textContent=mine.length<2?'Commence par importer un pack de chansons dans « Packs ».':mine.length+' chansons prêtes à chanter.'}
+
+/* préparation */
+let names=LS.get('names',['Joueur 1']),nTours=3;
+function renderSetup(){const nb=mine.length-famPool().length;$('#qopt').innerHTML=`<button data-q="fam" class="${famOn()?'':'off'}" style="--c:#3ddc84">Mode famille${famOn()&&nb?' · '+nb+' écartées':''}</button><button data-q="tiles" class="${opts.tiles?'':'off'}" style="--c:#2ec5ff">Tuiles (sans clavier)</button>`;const cnt={};mine.forEach(x=>{const k=x.p||'m';cnt[k]=(cnt[k]||0)+1});const off=opts.off||{};$('#pon').innerHTML=Object.keys(cnt).map(k=>{const c=cat(k);return`<button data-pon="${k}" class="${off[k]?'off':''}" style="--c:${c.col}">${esc(c.n)} · ${cnt[k]}</button>`}).join('')||'<p class="fine">Importe un pack pour commencer.</p>';$('#plist').innerHTML=names.map((n,i)=>`<div class="prow"><span class="pav" style="background:${PC[i]}">${i+1}</span><input class="inp" data-i="${i}" value="${esc(n)}" maxlength="14" aria-label="Nom du joueur ${i+1}">${names.length>1?`<button class="x" data-del="${i}" aria-label="Retirer ce joueur">×</button>`:''}</div>`).join('');$('#addP').style.display=names.length>=4?'none':'';$$('#tours .btn').forEach(b=>b.classList.toggle('on',+b.dataset.t===nTours))}
+$('#plist').addEventListener('input',e=>{if(e.target.dataset.i)names[e.target.dataset.i]=e.target.value});
+$('#plist').addEventListener('click',e=>{const d=e.target.closest('[data-del]');if(d){names.splice(+d.dataset.del,1);renderSetup()}});
+$('#qopt').onclick=e=>{const b=e.target.closest('[data-q]');if(!b)return;if(b.dataset.q==='fam')opts.family=!famOn();else opts.tiles=!opts.tiles;save();snd('tap');renderSetup()};
+$('#pon').onclick=e=>{const b=e.target.closest('[data-pon]');if(!b)return;opts.off=opts.off||{};opts.off[b.dataset.pon]=!opts.off[b.dataset.pon];save();snd('tap');renderSetup()};
+$('#addP').onclick=()=>{names.push('Joueur '+(names.length+1));snd('tap');renderSetup()};
+$('#tours').onclick=e=>{const b=e.target.closest('[data-t]');if(b){nTours=+b.dataset.t;snd('tap');renderSetup()}};
+
+let G=null,R=null;
+function start(){if(mine.length<2){toast('Importe d\'abord un pack de chansons !');go('songs');return}names=names.map((n,i)=>n.trim()||'Joueur '+(i+1));LS.set('names',names);
+G={players:names.map((n,i)=>({name:n,col:PC[i],score:0,streak:0,inv:{ini:1,deux:1,qcm:1,x2:0,temps:0,bouc:0},used:new Set()})),tours:nTours,tour:1,cur:0,step:0,pot:0,usedSongs:new Set(),newTro:[]};
+if(names.length>=3)unlock('bande');snd('fan');showTurn()}
+function startSolo(){if(mine.length<2){toast('Importe d\'abord un pack de chansons !');go('songs');return}
+G={solo:true,lives:3,manche:1,players:[{name:'Solo',col:PC[0],score:0,streak:0,inv:{ini:1,deux:1,qcm:1,x2:0,temps:0,bouc:0},used:new Set()}],tours:1,tour:1,cur:0,step:0,pot:0,usedSongs:new Set(),newTro:[]};
+snd('fan');toast('Mode solo : 3 vies, va le plus loin possible !');showPick()}
+let lastSolo=false;
+$('#soloGo').onclick=()=>{lastMode='';lastSolo=true;startSolo()};
+$('#start').onclick=()=>{lastMode='';lastSolo=false;start()};let lastMode='';$('#again').onclick=()=>lastMode==='duel'?$('#duelGo').click():lastMode==='daily'?$('#dailyGo').click():lastSolo?startSolo():start();
+const P=()=>G.players[G.cur];
+const sbHtml=()=>G.players.map(p=>`<span class="sbi" style="--c:${p.col}">${esc(p.name)} <b>${p.score}</b></span>`).join('');
+function showTurn(){const p=P();G.step=0;G.pot=0;$('#tTour').textContent=`Tour ${G.tour} / ${G.tours}`;$('#tName').textContent=G.players.length>1?'À toi, '+p.name+' !':'À toi de chanter !';$('#tName').style.color=p.col;$('#sb').innerHTML=G.players.length>1?sbHtml():`<span class="sbi" style="--c:${p.col}">Score <b>${p.score}</b></span>`;
+$('#tInv').innerHTML=Object.entries(p.inv).filter(([,v])=>v>0).map(([k,v])=>`<span>${BON[k].n} ×${v}</span>`).join('');go('turn')}
+$('#tGo').onclick=()=>{snd('tap');showPick()};
+let quitArm=false;$('#quit').onclick=e=>{if(!quitArm){quitArm=true;e.target.textContent='Confirmer : quitter ?';setTimeout(()=>{quitArm=false;e.target.textContent='Quitter la partie'},3000)}else{quitArm=false;e.target.textContent='Quitter la partie';G=null;go('home')}};
+
+/* paroles */
+function norm(s){return s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/œ/g,'oe').replace(/æ/g,'ae').replace(/[’'`\-]/g,' ').replace(/[^a-z0-9 ]/g,' ').trim().split(/\s+/).filter(Boolean)}
+function tok(l){const lines=l.split(/\n|\|/).map(x=>x.trim()).filter(Boolean),t=[];lines.forEach((ln,li)=>ln.split(/\s+/).forEach(w=>{const last=t[t.length-1];if(!norm(w).length){if(last&&last.li===li)last.w+=' '+w}else t.push({w,li})}));return t}
+function mulberry(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function pickGap(s,n,test,rng){const toks=tok(s.l),f=toks.filter(t=>t.li===0).length,c=[];for(let i=0;i<toks.length;i++){if(i===toks.length-1||toks[i+1].li!==toks[i].li){const st=i-n+1;if(st>=f)c.push(st)}}if(test)return c.length>0;if(!c.length)return null;const st=c[Math.floor((rng||Math.random)()*c.length)];return{toks,s:st,e:st+n-1}}
+function lev(a,b){const m=[...Array(b.length+1).keys()];for(let i=1;i<=a.length;i++){let p=m[0];m[0]=i;for(let j=1;j<=b.length;j++){const t=m[j];m[j]=Math.min(m[j]+1,m[j-1]+1,p+(a[i-1]===b[j-1]?0:1));p=t}}return m[b.length]}
+const same=(a,b)=>a.length===b.length&&a.every((w,i)=>w===b[i]||(opts.soft&&b[i].length>=5&&lev(w,b[i])<=1));
+
+function showPick(){const p=P(),pal=PAL[G.step];$('#kName').innerHTML=G.solo?`<span style="color:var(--ko);letter-spacing:2px">${'♥'.repeat(G.lives)}<span style="opacity:.3">${'♥'.repeat(Math.max(0,3-G.lives))}</span></span> · Manche ${G.manche} · ${p.score} pts`:`<span style="color:${p.col}">${esc(p.name)}</span> · ${p.score} pts`;$('#kPot').textContent=G.pot?'Cagnotte en jeu : '+G.pot:'';
+$('#ladder').innerHTML=PAL.map((q,i)=>`<div class="rung ${i<G.step?'done':''} ${i===G.step?'now':''} ${q.fin?'fin':''}"><span>${q.fin?'Chanson finale':'Palier '+(i+1)} · ${q.n} mots</span><span>${q.fin?'cagnotte ×2 +100':'+'+q.p+' pts'}</span></div>`).reverse().join('');
+const all=shuf(allSongs()),pickN=f=>{const r=[];for(const s of all){if(r.length>=2)break;if(f(s)&&pickGap(s,pal.n,true))r.push(s)}return r};let c=pickN(s=>!G.usedSongs.has(s.t));if(c.length<2)c=pickN(()=>true);if(!c.length){toast('Pas assez de chansons : importe un pack');G=null;go('songs');return}
+$('#kTitle').textContent=pal.fin?'Chanson finale : à toi de choisir':'Choisis ta chanson';
+$('#choices').innerHTML=c.map((s,i)=>`<button class="ch" data-k="${i}" style="--c:${cat(s.c).col}"><span class="chip">${cat(s.c).n}</span><b>${esc(s.t)}</b><small>${pal.n} mots à retrouver</small></button>`).join('');
+$('#choices').onclick=e=>{const b=e.target.closest('.ch');if(b){snd('tap');startRound(c[+b.dataset.k])}};go('pick')}
+
+function startRound(song,pre){G.usedSongs.add(song.t);const pal=PAL[G.step],gp=pre||pickGap(song,pal.n);
+R={song,pal,...gp,exp:{},locked:new Set(),ini:false,x2:false,noBonus:true,t:opts.time,done:false,va:0,tiles:!!opts.tiles&&!(G&&G.mode==='duel'),picked:[],dl:[],buzz:null};
+for(let j=R.s;j<=R.e;j++)R.exp[j]=norm(R.toks[j].w);
+$('#pTitle').textContent=song.t;$('#pCat').textContent=cat(song.c).n;$('#pCat').style.setProperty('--c',cat(song.c).col);$('#pPal').textContent=G.mode==='daily'?`Défi ${G.step+1} / 5`:G.mode==='duel'?`Duel ${G.round+1} / ${G.N}`:pal.fin?'Finale':'Palier '+(G.step+1);
+$('#ans').value='';$('#ans').disabled=false;$('#val').disabled=false;$('#qcm').innerHTML='';
+renderLyr();renderBonus();updTimer();modeUI();go('play');
+const nl=$$('#lyr .ln').length;setTimeout(()=>{if(R&&!R.done){R.iv=setInterval(tick,1000);try{$('#ans').focus()}catch(e){}}},nl*250+300)}
+
+function renderLyr(){const gl=R.toks[R.s].li,from=Math.max(0,gl-3),by={};for(let j=0;j<=R.e;j++){const t=R.toks[j];if(t.li>=from)(by[t.li]=by[t.li]||[]).push(j)}
+let h=from>0?'<div class="ln dim" style="animation-delay:0s;opacity:.6">…</div>':'';Object.keys(by).sort((a,b)=>a-b).forEach((li,k)=>{h+=`<div class="ln" style="animation-delay:${k*.25}s">`+by[li].map(j=>j<R.s?`<span>${esc(R.toks[j].w)}</span>`:`<span class="slot" data-j="${j}"></span>`).join(' ')+'</div>'});$('#lyr').innerHTML=h;updSlots()}
+function initial(j){const w=R.toks[j].w.replace(/^[^\p{L}\p{N}]+/u,'');return w.charAt(0)+'…'}
+function assign(){const us=norm($('#ans').value),out={};let k=0;for(let j=R.s;j<=R.e;j++){if(R.locked.has(j))continue;const n=R.exp[j].length;out[j]=us.slice(k,k+n);k+=n}return{out,extra:Math.max(0,us.length-k)}}
+function updSlots(){const{out,extra}=assign();for(let j=R.s;j<=R.e;j++){const el=$(`#lyr .slot[data-j="${j}"]`);if(!el)continue;if(R.locked.has(j)){el.className='slot lock';el.textContent=R.toks[j].w;continue}const g=out[j];el.className='slot'+(g.length?' fill':'');el.textContent=g.length?g.join(' '):(R.ini?initial(j):'')}$('#extra').textContent=extra?`${extra} mot${extra>1?'s':''} en trop`:''}
+$('#ans').addEventListener('input',()=>R&&!R.done&&updSlots());
+$('#ans').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();validate()}});
+$('#val').onclick=validate;
+/* réponse à voix haute */
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;let rec=null;
+if(!SR)$('#mic').style.display='none';
+const micUI=on=>{$('#mic').classList.toggle('rec',on);$('#micL').textContent=on?'J\'écoute…':'Chanter'};
+const phon=w=>{const r=w.replace(/ph/g,'f').replace(/qu/g,'k').replace(/c(?=[eiy])/g,'s').replace(/c/g,'k').replace(/eau|au/g,'o').replace(/ai|ei/g,'e').replace(/y/g,'i').replace(/h/g,'').replace(/(.)\1+/g,'$1');const t=r.length>2?r.replace(/[estxdp]+$/,''):r;return t||r};
+const freeIdx=()=>{const f=[];for(let j=R.s;j<=R.e;j++)if(!R.locked.has(j))f.push(j);return f};
+function voiceScore(txt){const exp=freeIdx().flatMap(j=>R.exp[j]),E=exp.map(phon).join(''),T=norm(txt),n=exp.length;let best=0,win=T;
+const sc=w=>{const S=w.map(phon).join('');return 1-lev(S,E)/Math.max(S.length,E.length,1)};
+if(T.length<=n+2){best=sc(T)}
+for(let len=Math.max(1,n-2);len<=n+2;len++)for(let i=0;i+len<=T.length;i++){const w=T.slice(i,i+len),v=sc(w);if(v>best){best=v;win=w}}
+return{best,win}}
+function judgeVoice(cands){if(!R||R.done)return;let top={best:-1,win:[]},said='';for(const c of cands){const v=voiceScore(c);if(v.best>top.best){top=v;said=c}}
+const n=freeIdx().reduce((a,j)=>a+R.exp[j].length,0),thr=n<=3?.8:.72;R.va++;
+if(top.best>=thr){$('#ans').value=freeIdx().map(j=>R.toks[j].w).join(' ');updSlots();$('#extra').innerHTML=`<span class="heard">Reconnu : « ${esc(said.trim())} »</span>`;validate();return}
+$('#ans').value=top.win.join(' ');updSlots();
+if(R.va>=2){validate();return}
+$('#extra').innerHTML=`<span class="heard">J'ai entendu : « ${esc(said.trim())} »</span> · encore 1 essai, ou corrige au clavier`;snd('ko')}
+$('#mic').onclick=()=>{if(!R||R.done||!SR)return;if(rec){try{rec.stop()}catch(e){}return}
+try{rec=new SR()}catch(e){toast('Micro indisponible : utilise la dictée du clavier');return}
+const en=['pint','pin2'].includes(R.song.c);rec.lang=en?'en-US':'fr-FR';rec.interimResults=true;rec.maxAlternatives=5;rec.continuous=false;
+let cands=[];
+rec.onresult=e=>{let pre='',live='';for(let i=0;i<e.results.length;i++){live+=e.results[i][0].transcript+' ';if(i<e.results.length-1)pre+=e.results[i][0].transcript+' '}
+$('#extra').innerHTML=`<span class="heard">J'entends : « ${esc(live.trim())} »</span>`;const last=e.results[e.results.length-1];if(last.isFinal){cands=[];for(let k=0;k<last.length;k++)cands.push(pre+last[k].transcript)}};
+rec.onerror=e=>{if(e.error==='not-allowed'||e.error==='service-not-allowed')toast('Autorise le micro pour ce site (réglages du navigateur)');else if(e.error==='no-speech')toast('Je n\'ai rien entendu, réessaie');else if(e.error!=='aborted')toast('Micro indisponible : utilise la dictée du clavier')};
+rec.onend=()=>{rec=null;micUI(false);if(cands.length)(G&&G.mode==='duel'?duelJudge:judgeVoice)(cands);else if(G&&G.mode==='duel'&&R&&!R.done&&R.buzz!=null)duelMiss('Rien entendu')};
+try{rec.start();micUI(true);snd('tap')}catch(e){rec=null;micUI(false)}};
+
+
+function renderBonus(){const p=P();$('#bbar').innerHTML=Object.keys(BON).map(k=>{const n=p.inv[k],act=(k==='ini'&&R.ini)||(k==='x2'&&R.x2);const dis=R.done||!n||k==='bouc'||act||(k==='qcm'&&$('#qcm').children.length);return`<button class="bn ${act?'act':''}" data-b="${k}" ${dis?'disabled':''} title="${esc(BON[k].d)}"><span class="s">${BON[k].s}</span>${BON[k].n}${n?`<i>${n}</i>`:''}</button>`}).join('')}
+$('#bbar').onclick=e=>{const b=e.target.closest('.bn');if(!b||b.disabled||R.done)return;useBonus(b.dataset.b)};
+function useBonus(k){const p=P();if(!p.inv[k])return;const free=[];for(let j=R.s;j<=R.e;j++)if(!R.locked.has(j))free.push(j);
+if(k==='deux'&&free.length<2)return;
+p.inv[k]--;R.noBonus=false;p.used.add(k);if(p.used.size>=4)unlock('collec');snd('coin');
+if(k==='ini')R.ini=true;
+if(k==='x2'){R.x2=true;toast('Points doublés sur ce palier !')}
+if(k==='temps'){R.t+=20;updTimer()}
+if(k==='deux'){shuf(free).slice(0,Math.min(2,free.length-1)).forEach(j=>R.locked.add(j))}
+if(k==='qcm')showQcm(free);
+if(R.tiles){R.tw=null;R.picked=[];$('#ans').value=''}renderBonus();updSlots();if(R.tiles)renderTiles()}
+function showQcm(free){const words=free.map(j=>R.toks[j].w),good=words.join(' '),key=w=>norm(w).join(' ');
+const pool=[...new Set(R.toks.map(t=>t.w).filter(w=>!words.some(x=>key(x)===key(w))))];const set=new Set([key(good)]),opt=[good];
+for(let n=0;n<40&&opt.length<3;n++){const c=[...words];if(pool.length){const r=1+Math.floor(Math.random()*Math.min(2,c.length));for(let i=0;i<r;i++)c[Math.floor(Math.random()*c.length)]=rnd(pool)}else shuf(c);const s=c.join(' ');if(!set.has(key(s))){set.add(key(s));opt.push(s)}}
+$('#qcm').innerHTML=shuf(opt).map(o=>`<button>${esc(o)}</button>`).join('');
+$('#qcm').onclick=e=>{const b=e.target.closest('button');if(!b||R.done)return;$('#ans').value=b.textContent;updSlots();validate()}}
+
+function tick(){if(!R||R.done)return;R.t--;updTimer();if(R.t<=5&&R.t>0)snd('tick');if(R.t<=0)validate()}
+function updTimer(){const r=$('#ring');r.style.setProperty('--p',Math.min(100,R.t/opts.time*100));r.classList.toggle('warn',R.t<=10);$('#tm').textContent=Math.max(0,R.t)}
+
+function validate(){if(!R||R.done)return;R.done=true;clearInterval(R.iv);if(rec){try{rec.abort()}catch(e){}rec=null;micUI(false)}$('#ans').disabled=true;$('#val').disabled=true;renderBonus();
+const{out}=assign(),order=[];let all=true;for(let j=R.s;j<=R.e;j++){if(R.locked.has(j))continue;const ok=same(out[j],R.exp[j]);if(!ok)all=false;order.push([j,ok,out[j].join(' ')])}
+let i=0;(function step(){if(i>=order.length){setTimeout(()=>all?win():lose(),650);return}const[j,ok,typed]=order[i++],el=$(`#lyr .slot[data-j="${j}"]`);el.className='slot '+(ok?'ok':'ko');el.innerHTML=ok?esc(R.toks[j].w):(typed?`<s>${esc(typed)}</s>`:'')+esc(R.toks[j].w);snd(ok?'ok':'ko');setTimeout(step,380)})()}
+
+const CHEER=['Bravo !','Énorme !','Quelle voix !','Parfait !','Magistral !','Incroyable !','Au top !'];
+function count(el,to,from){const t0=performance.now(),d=900,a=from||0;(function f(t){const k=Math.min(1,(t-t0)/d);el.textContent=Math.round(a+(to-a)*(1-Math.pow(1-k,3))).toLocaleString('fr-FR');if(k<1)requestAnimationFrame(f)})(t0)}
+function win(){const p=P(),pal=R.pal;p.streak++;const mult=1+.25*Math.min(p.streak-1,4),base=Math.round(pal.p*mult*(R.x2?2:1)),speed=Math.floor(Math.max(0,R.t)/10)*2,sf=R.noBonus?10:0,before=G.pot;
+const rows=[[pal.fin?'Chanson finale':'Palier '+(G.step+1),'+'+pal.p]];if(mult>1)rows.push(['Combo ×'+mult,'+'+Math.round(pal.p*(mult-1))]);if(R.x2)rows.push(['Bonus Double','×2']);if(speed)rows.push(['Rapidité',' +'+speed]);if(sf)rows.push(['Sans bonus','+'+sf]);
+const cut=R.tiles?Math.round(base/2):0;if(cut)rows.push(['Mode tuiles','−'+cut]);const gain=base-cut+speed+sf;if(G.mode){p.score+=gain}else if(pal.fin){rows.push(['Cagnotte doublée','+'+before]);G.pot=before*2+gain}else G.pot+=gain;
+unlock('premiere');if(R.noBonus)unlock('sansfaute');if(R.t>=40)unlock('eclair');if(p.streak>=3)unlock('combo3');if(p.streak>=6)unlock('combo6');if(G.step===4)unlock('sommet');if(pal.fin)unlock('finale');if(pal.fin&&G.solo&&G.lives<5){G.lives++;setTimeout(()=>{toast('<span class="tr-i" style="color:var(--ko)">♥</span><div><b>Vie bonus !</b><br>Finale gagnée</div>','gold');snd('coin')},1200)}
+snd('win');boom(pal.fin?220:120);if(pal.fin)setTimeout(()=>boom(160,.2,.5),400);
+$('#rTitle').className='rtitle';$('#rTitle').textContent=pal.fin?'Finale gagnée !':rnd(CHEER);$('#rCombo').innerHTML=p.streak>=2?`<span class="combo">Combo ${p.streak} · ×${mult}</span>`:'';
+$('#rLyr').innerHTML=$('#lyr').innerHTML;$('#rBk').innerHTML=rows.map((r,i)=>`<div style="animation-delay:${.2+i*.15}s"><span>${esc(r[0])}</span><span>${r[1]}</span></div>`).join('');
+if(G.mode){$('#rTitle').textContent=G.mode==='duel'?`Point pour ${p.name} !`:rnd(CHEER);$('#rPotL').textContent=G.mode==='duel'?`Score de ${p.name}`:'Ton score';count($('#rPot'),p.score,p.score-gain);$('#rMsg').textContent=G.mode==='duel'?G.players.map(x=>x.name+' '+x.score).join('  –  '):'';modeNextBtn();go('res');return}
+$('#rPotL').textContent=pal.fin?'Tu encaisses':'Cagnotte en jeu';count($('#rPot'),G.pot,before);
+$('#rMsg').textContent=pal.fin?'':'Tu encaisses ou tu tentes le palier suivant ?';
+const b=$('#rBtns');if(pal.fin){b.innerHTML=`<button class="btn big gold" id="bank">Encaisser ${G.pot} pts</button>`}else{b.innerHTML=`<button class="btn big pink" id="next">${G.step===4?'Tenter la finale':'Palier '+(G.step+2)} ›</button><button class="btn big gold" id="bank">Encaisser ${G.pot} pts</button>`;$('#next').onclick=()=>{snd('tap');G.step++;showPick()}}$('#bank').onclick=bank;
+go('res');if(!pal.fin&&(G.step===2||G.step===4||Math.random()<.35))setTimeout(openChest,1300)}
+function lose(){const p=P();p.streak=0;if(G.mode){$('#rTitle').className='rtitle bad';$('#rTitle').textContent=R.t<=0?'Temps écoulé !':G.mode==='duel'?'Personne n\'a trouvé':'Raté !';$('#rCombo').innerHTML='';$('#rLyr').innerHTML=$('#lyr').innerHTML;$('#rBk').innerHTML='';$('#rPotL').textContent='';$('#rPot').textContent='';$('#rMsg').textContent=G.mode==='duel'?G.players.map(x=>x.name+' '+x.score).join('  –  '):`Score : ${p.score} pts`;snd('lose');modeNextBtn();go('res');$('#rTitle').style.animation='shake .4s';return}let msg;if(p.inv.bouc>0&&G.pot>0){p.inv.bouc--;p.score+=G.pot;msg=`Bouclier activé ! Tes ${G.pot} pts sont sauvés.`;snd('coin')}else{msg=G.pot>0?`Ta cagnotte de ${G.pot} pts s'envole…`:'Pas de points cette fois.';snd('lose')}G.pot=0;if(G.solo){G.lives--;msg+=G.lives>0?` Il te reste ${G.lives} vie${G.lives>1?'s':''}.`:' Plus de vies : fin de la partie !'}
+$('#rTitle').className='rtitle bad';$('#rTitle').textContent=R.t<=0?'Temps écoulé !':'Raté !';$('#rCombo').innerHTML='';$('#rLyr').innerHTML=$('#lyr').innerHTML;$('#rBk').innerHTML='';$('#rPotL').textContent='';$('#rPot').textContent='';$('#rMsg').textContent=msg;
+$('#rBtns').innerHTML=`<button class="btn big pink" id="nx">${G.solo?(G.lives>0?'Manche suivante':'Voir mon score'):G.players.length>1?'Joueur suivant':'Continuer'} ›</button>`;$('#nx').onclick=()=>{snd('tap');endTurn()};go('res');$('#rTitle').style.animation='shake .4s'}
+function bank(){const p=P(),v=G.pot;p.score+=v;if(v>=150)unlock('banquier');G.pot=0;snd('coin');toast(`+${v} pts encaissés pour ${esc(p.name)}`);boom(50,.5,.8);endTurn()}
+function endTurn(){if(G.solo){if(G.lives<=0)return podium();G.step=0;G.pot=0;G.manche++;if(G.manche>=5)unlock('marathon');if(G.manche>=10)unlock('marathon2');return showPick()}G.cur++;if(G.cur>=G.players.length){G.cur=0;G.tour++}if(G.tour>G.tours)return podium();showTurn()}
+
+function openChest(){if(!G)return;const m=$('#modal');$('#mbox').innerHTML=`<p class="kicker">Coffre bonus !</p><button class="chest" id="chest" aria-label="Ouvrir le coffre"><span class="lid"></span><span class="box"></span></button><p id="chT">Touche le coffre pour l'ouvrir</p>`;m.classList.add('on');snd('coin');
+$('#chest').onclick=function(){if(this.classList.contains('open'))return;this.classList.add('open');const k=rnd(['ini','ini','deux','deux','qcm','x2','x2','temps','bouc','bouc']);P().inv[k]++;prof.chests=(prof.chests||0)+1;save();if(prof.chests>=5)unlock('coffre');snd('fan');boom(90,.5,.45);
+setTimeout(()=>{$('#chT').outerHTML=`<div class="bigs">${BON[k].s}</div><h3 style="margin:4px 0">${BON[k].n}</h3><p style="color:var(--mute);margin:0 0 14px">${BON[k].d}</p><button class="btn gold" id="chOk">Super !</button>`;$('#chOk').onclick=()=>m.classList.remove('on')},450)}}
+
+function podium(){const ps=[...G.players].sort((a,b)=>b.score-a.score),total=ps.reduce((a,p)=>a+p.score,0),gain=total+50,lv0=lvl(prof.xp).i,oldBest=prof.best;
+prof.xp+=gain;prof.games++;prof.best=Math.max(prof.best,ps[0].score);save();if(prof.xp>=1000)unlock('xp1000');if(prof.xp>=5000)unlock('xp5000');const L=lvl(prof.xp);
+const soloInfo=G.solo?` · ${G.manche} manche${G.manche>1?'s':''}`:'';if(G.solo){prof.soloBest=Math.max(prof.soloBest||0,ps[0].score);save()}
+$('#podT').textContent=ps.length>1?(ps[0].score===ps[1].score?'Égalité au sommet !':ps[0].name+' gagne !'):(ps[0].score>oldBest&&ps[0].score>0?'Nouveau record !':ps[0].score+' points'+soloInfo);
+const H=[150,105,75],ord=ps.length>1?[1,0,2]:[0];$('#pod').innerHTML=ord.filter(i=>ps[i]).map(i=>`<div class="pd"><div class="nm">${esc(ps[i].name)}</div><div class="sc">${ps[i].score} pts</div><div class="st" style="height:${H[i]}px;background:${ps[i].col}">${i+1}</div></div>`).join('');
+if(G.mode==='daily'){const d=dailyStore(),me=ps[0];$('#podT').textContent=`Défi du jour : ${me.score} pts`;$('#others').innerHTML=`<div style="background:none;justify-content:center"><span>Classement du jour · série de ${prof.dStreak||1} jour${(prof.dStreak||1)>1?'s':''}</span></div>`+d.scores.map((x,i)=>`<div style="${x.id===G.did?'outline:2px solid var(--gold)':''}"><span>${i+1}. ${esc(x.name)}</span><span>${x.score} pts</span></div>`).join('')}else $('#others').innerHTML=ps.slice(3).map((p,i)=>`<div><span>${i+4}. ${esc(p.name)}</span><span>${p.score} pts</span></div>`).join('');
+$('#xpName').textContent=`Niveau ${L.i+1} · ${L.name}`;$('#xpGain').textContent='+'+gain+' XP';$('#xpBar').style.width='0';setTimeout(()=>$('#xpBar').style.width=L.pct+'%',300);
+$('#newT').innerHTML=G.newTro.map(id=>{const t=TRO.find(x=>x[0]===id);return`<div>${t[1]} ${esc(t[2])}</div>`}).join('');
+go('pod');snd('fan');boom(220);setTimeout(()=>boom(150,.15,.4),500);setTimeout(()=>boom(150,.85,.4),900);
+if(L.i>lv0)setTimeout(()=>{toast(`<span class="tr-i">▲</span><div><b>Niveau supérieur !</b><br>${esc(L.name)}</div>`,'gold');snd('win')},1500);G=null}
+
+function renderTro(){$('#troN').textContent=Object.keys(prof.tro).length+'/'+TRO.length;$('#tg').innerHTML=TRO.map(t=>`<div class="tc ${prof.tro[t[0]]?'on':''}"><div class="ic">${t[1]}</div><b>${esc(t[2])}</b><small>${esc(t[3])}</small></div>`).join('')}
+
+function renderSongs(){renderPacks();$('#slSum').textContent=`Voir mes chansons (${mine.length})`;$('#sl').innerHTML=mine.length?mine.map((s,i)=>`<div><span>${esc(s.t)}${s.a?` <small style="color:var(--mute)">· ${esc(s.a)}</small>`:''}</span><button class="x" data-ds="${i}" aria-label="Supprimer">×</button></div>`).join(''):'<p class="fine">Aucune chanson ajoutée pour l\'instant.</p>'}
+$('#sl').onclick=e=>{const b=e.target.closest('[data-ds]');if(b){mine.splice(+b.dataset.ds,1);save();renderSongs()}};
+$('#sgAdd').onclick=()=>{const t=$('#sgT').value.trim(),a=$('#sgA').value.trim(),l=$('#sgL').value.trim(),lines=l.split('\n').filter(x=>x.trim()).length;
+if(!t)return $('#sgE').textContent='Donne un titre à la chanson.';if(lines<3||norm(l).length<15)return $('#sgE').textContent='Il faut au moins 3 vers et une quinzaine de mots.';
+mine.push({t,a,l});save();$('#sgE').textContent='';$('#sgT').value=$('#sgA').value=$('#sgL').value='';unlock('parolier');snd('win');toast('Chanson ajoutée !');renderSongs()};
+$('#exp').onclick=()=>{const s=JSON.stringify(mine);navigator.clipboard.writeText(s).then(()=>toast('Liste copiée')).catch(()=>{$('#impT').value=s;toast('Copie la liste ci-dessous')})};
+function importText(txt,name){txt=txt.replace(/^﻿/,'').replace(/\r/g,'');
+const add=(t,a,l)=>{t=(t||'').trim();l=(l||'').trim();if(!t||l.split('\n').filter(x=>x.trim()).length<3||norm(l).length<15)return 0;const s={t:t.slice(0,60),a:String(a||'').trim().slice(0,60),l},i=mine.findIndex(m=>m.t.toLowerCase()===s.t.toLowerCase()&&(m.a||'').toLowerCase()===s.a.toLowerCase());if(i>=0)mine[i]=s;else mine.push(s);return 1};
+if(/\.json$/i.test(name)||/^\s*\[/.test(txt)){const a=JSON.parse(txt);return Array.isArray(a)?a.reduce((n,s)=>n+(s&&typeof s.t==='string'&&typeof s.l==='string'?add(s.t,s.a,s.l):0),0):0}
+if(/^##/m.test(txt))return txt.split(/^##/m).slice(1).reduce((n,b)=>{const ls=b.split('\n'),[t,a]=ls[0].split('|');return n+add(t,a,ls.slice(1).join('\n'))},0);
+return add(name.replace(/\.[^.]+$/,'').replace(/[_]+/g,' '),'',txt)}
+function imported(n){save();renderSongs();if(n){unlock('parolier');snd('win');boom(90)}toast(n?`${n} chanson${n>1?'s':''} importée${n>1?'s':''} !`:'Aucune chanson valable trouvée (3 vers minimum)')}
+const API='https://lrclib.net/api/search?q=',wait=ms=>new Promise(r=>setTimeout(r,ms));
+const clean=l=>l.replace(/\r/g,'').split('\n').map(x=>x.trim()).filter(x=>x&&!/^[\[(].*[\])]$/.test(x)).slice(0,40).join('\n');
+async function lrc(q,tries){const r=await fetch(API+encodeURIComponent(q));if(r.status===429&&(tries||0)<2){await wait((+r.headers.get('Retry-After')||5)*1000);return lrc(q,(tries||0)+1)}if(!r.ok)throw new Error(r.status);return(await r.json()).filter(x=>!x.instrumental&&x.plainLyrics)}
+const offline='Recherche en ligne indisponible ici. Ouvre le jeu depuis le fichier ou le site installé, avec une connexion.';
+let found=[];
+$('#oGo').onclick=async()=>{const q=$('#oq').value.trim();if(!q)return;snd('tap');$('#oRes').innerHTML='<p class="fine">Recherche…</p>';
+try{found=(await lrc(q)).slice(0,8);$('#oRes').innerHTML=found.length?found.map((s,i)=>`<div><span>${esc(s.trackName)} <small style="color:var(--mute)">· ${esc(s.artistName)}</small></span><button class="btn gold" data-add="${i}" style="width:auto;flex:none;min-height:44px">Ajouter</button></div>`).join(''):'<p class="fine">Aucun résultat avec paroles.</p>'}catch(e){$('#oRes').innerHTML=`<p class="fine">${offline}</p>`}};
+$('#oq').addEventListener('keydown',e=>{if(e.key==='Enter')$('#oGo').click()});
+$('#oRes').onclick=e=>{const b=e.target.closest('[data-add]');if(!b)return;const s=found[+b.dataset.add];const n=importText(JSON.stringify([{t:s.trackName,a:s.artistName,l:clean(s.plainLyrics)}]),'x.json');b.disabled=true;b.textContent=n?'Ajoutée':'Trop courte';imported(n)};
+let busy=false;
+let stopReq=false;const lockUI=v=>$$('#lotGo,.pk,#allGo').forEach(b=>b.disabled=v);
+async function runLot(L,out,pid){if(busy||!L.length)return -1;busy=true;stopReq=false;lockUI(true);$('#stopGo').style.display='';let ok=0,i=0;const miss=[];
+const todo=L.filter(q=>!(q in doneQ));
+for(;i<todo.length&&!stopReq;i++){const q=todo[i];out.textContent=`${pid?packName(pid)+' : ':''}${i+1} / ${todo.length}… (${ok} ajoutée${ok>1?'s':''})`;
+try{const s=(await lrc(q.replace(/\s+-\s+/,' ')))[0];if(s&&importText(JSON.stringify([{t:s.trackName,a:s.artistName,l:clean(s.plainLyrics)}]),'x.json')){ok++;doneQ[q]=1;if(pid){const m=mine.find(x=>x.t.toLowerCase()===s.trackName.slice(0,60).toLowerCase()&&(x.a||'').toLowerCase()===String(s.artistName||'').slice(0,60).toLowerCase());if(m)m.p=pid}
+if(!save()){out.textContent='Mémoire du téléphone pleine : supprime des chansons pour continuer.';stopReq=true;break}}else{doneQ[q]=0;miss.push(q)}LS.set('doneq',doneQ)}
+catch(e){if(i===0&&!ok){out.textContent=offline;busy=false;lockUI(false);$('#stopGo').style.display='none';return -1}miss.push(q)}
+renderPackTile(pid);await wait(1400)}
+busy=false;lockUI(false);$('#stopGo').style.display='none';
+if(!/pleine/.test(out.textContent))out.textContent=(stopReq?'Import en pause. ':'')+`${ok} chanson${ok>1?'s':''} ajoutée${ok>1?'s':''}.`+(miss.length?` Introuvables : ${miss.slice(0,8).join(', ')}${miss.length>8?'…':''}`:'');
+if(ok){unlock('parolier');snd('win');boom(90)}renderSongs();return stopReq?-2:ok}
+$('#lotGo').onclick=()=>runLot($('#lot').value.split('\n').map(x=>x.trim()).filter(Boolean),$('#lotMsg'));
+const PACKDATA="#p60|Années 60\nRetiens la nuit - Johnny Hallyday\nDa dou ron ron - Johnny Hallyday\nLe Pénitencier - Johnny Hallyday\nL'Idole des jeunes - Johnny Hallyday\nNoir c'est noir - Johnny Hallyday\nTous les garçons et les filles - Françoise Hardy\nLe Temps de l'amour - Françoise Hardy\nMon amie la rose - Françoise Hardy\nComment te dire adieu - Françoise Hardy\nLa Plus Belle pour aller danser - Sylvie Vartan\nSi je chante - Sylvie Vartan\nComme un garçon - Sylvie Vartan\nBelles belles belles - Claude François\nSi j'avais un marteau - Claude François\nLaisse tomber les filles - France Gall\nPoupée de cire, poupée de son - France Gall\nSacré Charlemagne - France Gall\nTwist à Saint-Tropez - Les Chats Sauvages\nItsi bitsi petit bikini - Dalida\nBambino - Dalida\nAline - Christophe\nLes Marionnettes - Christophe\nSiffler sur la colline - Joe Dassin\nLes Daltons - Joe Dassin\nLe Petit Pain au chocolat - Joe Dassin\nNathalie - Gilbert Bécaud\nEt maintenant - Gilbert Bécaud\nL'Important c'est la rose - Gilbert Bécaud\nJe reviens te chercher - Gilbert Bécaud\nLe Poinçonneur des Lilas - Serge Gainsbourg\nComic Strip - Serge Gainsbourg\nHarley Davidson - Brigitte Bardot\nTombe la neige - Salvatore Adamo\nInch'Allah - Salvatore Adamo\nVous permettez, Monsieur - Salvatore Adamo\nLes Neiges du Kilimandjaro - Pascal Danel\nCapri c'est fini - Hervé Vilard\nLa Montagne - Jean Ferrat\nQue serais-je sans toi - Jean Ferrat\nLa Poupée qui fait non - Michel Polnareff\nLove Me, Please Love Me - Michel Polnareff\nLes Bals populaires - Michel Polnareff\nIl est cinq heures, Paris s'éveille - Jacques Dutronc\nEt moi, et moi, et moi - Jacques Dutronc\nLes Play-boys - Jacques Dutronc\nL'Opportuniste - Jacques Dutronc\nL'École est finie - Sheila\nBang Bang - Sheila\nHier encore - Charles Aznavour\nLa Mamma - Charles Aznavour\nLes Élucubrations d'Antoine - Antoine\nGöttingen - Barbara\nC'est extra - Léo Ferré\nToulouse - Claude Nougaro\nArmstrong - Claude Nougaro\nMa vie - Alain Barrière\nLe Bal des Laze - Michel Polnareff\nOh Lady Mary - David Alexandre Winter\nTout, tout pour ma chérie - Michel Polnareff\nLe Ciel, le soleil et la mer - François Deguelt\nJ'entends siffler le train - Richard Anthony\nDaniela - Les Chaussettes Noires\nLes Enfants du Pirée - Dalida\nCiao ciao bambina - Dalida\n#p70|Années 70\nIl venait d'avoir 18 ans - Dalida\nGigi l'amoroso - Dalida\nParoles, paroles - Dalida\nSalma ya salama - Dalida\nLaissez-moi danser - Dalida\nLe Lundi au soleil - Claude François\nMagnolias for Ever - Claude François\nCette année-là - Claude François\nLe Téléphone pleure - Claude François\nEt si tu n'existais pas - Joe Dassin\nÀ toi - Joe Dassin\nSalut les amoureux - Joe Dassin\nDans les yeux d'Émilie - Joe Dassin\nL'Amérique - Joe Dassin\nLa Maladie d'amour - Michel Sardou\nLe France - Michel Sardou\nEn chantant - Michel Sardou\nJe vais t'aimer - Michel Sardou\nLes Vieux Mariés - Michel Sardou\nOn ira tous au paradis - Michel Polnareff\nLettre à France - Michel Polnareff\nLes Vacances au bord de la mer - Michel Jonasz\nSuper Nana - Michel Jonasz\nMa préférence - Julien Clerc\nCe n'est rien - Julien Clerc\nLes Mots bleus - Christophe\nUne belle histoire - Michel Fugain\nFais comme l'oiseau - Michel Fugain\nLe Chanteur - Daniel Balavoine\nJ'ai encore rêvé d'elle - Il était une fois\nPetite Marie - Francis Cabrel\nPour un flirt - Michel Delpech\nChez Laurette - Michel Delpech\nQuand j'étais chanteur - Michel Delpech\nLe Loir-et-Cher - Michel Delpech\nMamy Blue - Nicoletta\nIl est mort le soleil - Nicoletta\nRockollection - Laurent Voulzy\nLe Coup de soleil - Richard Cocciante\nJe suis malade - Serge Lama\nD'aventures en aventures - Serge Lama\nLaisse béton - Renaud\nL'Oiseau et l'Enfant - Marie Myriam\nPrendre un enfant - Yves Duteil\nAvec le temps - Léo Ferré\nL'Aigle noir - Barbara\nLe Lac Majeur - Mort Shuman\nJe t'aime, je t'aime, je t'aime - Johnny Hallyday\nMa gueule - Johnny Hallyday\nJ'ai dix ans - Alain Souchon\nAllô maman bobo - Alain Souchon\nLa Ballade des gens heureux - Gérard Lenorman\nSi j'étais président - Gérard Lenorman\nSi maman si - France Gall\nViens je t'emmène - France Gall\nMessage personnel - Françoise Hardy\nSan Francisco - Maxime Le Forestier\nOù sont les femmes ? - Patrick Juvet\nDans la maison vide - Michel Polnareff\nLe Chasseur - Michel Delpech\nJe suis venu te dire que je m'en vais - Serge Gainsbourg\nComme ils disent - Charles Aznavour\nLes Plaisirs démodés - Charles Aznavour\n#p80|Années 80\nLes Lacs du Connemara - Michel Sardou\nÊtre une femme - Michel Sardou\nElla, elle l'a - France Gall\nRésiste - France Gall\nÉvidemment - France Gall\nBabacar - France Gall\nIl jouait du piano debout - France Gall\nTout pour la musique - France Gall\nFemme libérée - Cookie Dingler\nVoyage voyage - Desireless\nJoe le taxi - Vanessa Paradis\nToute première fois - Jeanne Mas\nEn rouge et noir - Jeanne Mas\nL'Aventurier - Indochine\n3e sexe - Indochine\nVille de lumière - Gold\nCapitaine abandonné - Gold\nLes Démons de minuit - Images\nIl tape sur des bambous - Philippe Lavil\nQuand la musique est bonne - Jean-Jacques Goldman\nEncore un matin - Jean-Jacques Goldman\nPuisque tu pars - Jean-Jacques Goldman\nJe te donne - Jean-Jacques Goldman\nComme toi - Jean-Jacques Goldman\nEnvole-moi - Jean-Jacques Goldman\nJe marche seul - Jean-Jacques Goldman\nIl suffira d'un signe - Jean-Jacques Goldman\nPas toi - Jean-Jacques Goldman\nMistral gagnant - Renaud\nMorgane de toi - Renaud\nDès que le vent soufflera - Renaud\nMarcia Baïla - Les Rita Mitsouko\nL'Aziza - Daniel Balavoine\nTous les cris les S.O.S. - Daniel Balavoine\nSauver l'amour - Daniel Balavoine\nJe ne suis pas un héros - Daniel Balavoine\nVivre ou survivre - Daniel Balavoine\nOuragan - Stéphanie\nNuit de folie - Début de Soirée\nCendrillon - Téléphone\nUn autre monde - Téléphone\nCœur de loup - Philippe Lafontaine\nLes Bêtises - Sabine Paturel\nElle a les yeux revolver - Marc Lavoine\nDésir désir - Véronique Jannot\nBelle-Île-en-Mer, Marie-Galante - Laurent Voulzy\nFemmes je vous aime - Julien Clerc\nMademoiselle chante le blues - Patricia Kaas\nMon mec à moi - Patricia Kaas\nLibertine - Mylène Farmer\nSans contrefaçon - Mylène Farmer\nAinsi soit je - Mylène Farmer\nLes Corons - Pierre Bachelet\nElle est d'ailleurs - Pierre Bachelet\nLa Ballade de Jim - Alain Souchon\nHélène - Roch Voisine\nPour le plaisir - Herbert Léonard\nLes Valses de Vienne - François Feldman\nWeek-end à Rome - Étienne Daho\nTombé pour la France - Étienne Daho\nC'est la ouate - Caroline Loeb\nJe te promets - Johnny Hallyday\nL'Envie - Johnny Hallyday\nQuelque chose de Tennessee - Johnny Hallyday\nBanana split - Lio\nAmoureux solitaires - Lio\nChacun fait (c'qui lui plaît) - Chagrin d'amour\nTout doucement - Bibie\nIl est libre Max - Hervé Cristiani\nNé quelque part - Maxime Le Forestier\nÇa (c'est vraiment toi) - Téléphone\nÈve lève-toi - Julie Pietri\nAfrica - Rose Laurens\nSi la vie est cadeau - Corinne Hermès\nBoule de flipper - Corynne Charby\nMon fils ma bataille - Daniel Balavoine\nPartenaire particulier - Partenaire Particulier\nBonne idée - Jean-Jacques Goldman\nAu bout de mes rêves - Jean-Jacques Goldman\nMourir sur scène - Dalida\nN'importe quoi - Florent Pagny\n#p90|Années 90\nS'il suffisait d'aimer - Céline Dion\nJe sais pas - Céline Dion\nOn ne change pas - Céline Dion\nPour que tu m'aimes encore - Céline Dion\nDésenchantée - Mylène Farmer\nXXL - Mylène Farmer\nL'Âme-stram-gram - Mylène Farmer\nAïcha - Khaled\nDidi - Khaled\nLa Tribu de Dana - Manau\nJe danse le Mia - IAM\nPetit frère - IAM\nDur dur d'être bébé - Jordy\nAlors regarde - Patrick Bruel\nCasser la voix - Patrick Bruel\nPlace des grands hommes - Patrick Bruel\nJ'te l'dis quand même - Patrick Bruel\nIl me dit que je suis belle - Patricia Kaas\nEntrer dans la lumière - Patricia Kaas\nJuste quelqu'un de bien - Enzo Enzo\nPartir un jour - 2Be3\nTu m'oublieras - Larusso\nNé en 17 à Leidenstadt - Jean-Jacques Goldman\nTandem - Vanessa Paradis\nSavoir aimer - Florent Pagny\nLucie - Pascal Obispo\nLa Corrida - Francis Cabrel\nSarbacane - Francis Cabrel\nJe t'aimais, je t'aime, je t'aimerai - Francis Cabrel\nTellement je t'aime - Faudel\nYa rayah - Rachid Taha\nMachistador - M\nFoule sentimentale - Alain Souchon\nCes soirées-là - Yannick\nUn homme heureux - William Sheller\nVivre pour le meilleur - Johnny Hallyday\nAllumer le feu - Johnny Hallyday\nJe veux te graver dans ma vie - Johnny Hallyday\nChacun sa route - Tonton David\nJ't'emmène au vent - Louise Attaque\nTon invitation - Louise Attaque\nDieu m'a donné la foi - Ophélie Winter\nSensualité - Axelle Red\nParce que c'est toi - Axelle Red\nIl y a trop de gens qui t'aiment - Hélène Ségara\nElle, tu l'aimes - Hélène Ségara\nLe Pouvoir des fleurs - Laurent Voulzy\nL'Hymne de nos campagnes - Tryo\nLa Vie ne m'apprend rien - Liane Foly\nMon papa à moi est un gangster - Stomy Bugsy\nLe Jerk - Thierry Hazard\nJe t'aime mélancolie - Mylène Farmer\nRêver - Mylène Farmer\nJ'veux du soleil - Au p'tit bonheur\nL'Homme pressé - Noir Désir\n#p00|Années 2000\nTomber la chemise - Zebda\nLe Vent nous portera - Noir Désir\nJ'en rêve encore - Gérald De Palmas\nSur la route - Gérald De Palmas\nMa philosophie - Amel Bent\nNe retiens pas tes larmes - Amel Bent\nMoi... Lolita - Alizée\nJ'en ai marre! - Alizée\nSous le vent - Garou\nSeul - Garou\nMourir demain - Pascal Obispo\nFan - Pascal Obispo\nTout le bonheur du monde - Sinsemilia\nJ'ai demandé à la lune - Indochine\nRespire - Mickey 3D\nQui de nous deux - M\nTu es foutu - In-Grid\nMa liberté de penser - Florent Pagny\nEn apesanteur - Calogero\nFace à la mer - Calogero\nSi seulement je pouvais lui manquer - Calogero\nToi + moi - Grégoire\nRue des étoiles - Grégoire\nUn monde parfait - Ilona Mitrecey\nJeune et con - Saez\nLaisse parler les gens - Jacky Brown\nLe Dîner - Bénabar\nDis-lui oui - Bénabar\nL'Effet papillon - Bénabar\nLa Lettre - Renan Luce\nSympathique - Pink Martini\nParle à ma main - Fatal Bazooka\nComme des enfants - Cœur de pirate\nDégénération - Mes Aïeux\nLes Mots - Mylène Farmer\nC'est une belle journée - Mylène Farmer\nÇa m'énerve - Helmut Fritz\nTu trouveras - Natasha St-Pier\nFemme like U - K-Maro\nSénégal Fast Food - Amadou & Mariam\nQuelqu'un m'a dit - Carla Bruni\nParce qu'on vient de loin - Corneille\nSeul au monde - Corneille\nCaravane - Raphael\nC'est quand le bonheur ? - Cali\nJ'aime plus Paris - Thomas Dutronc\nIl avait les mots - Sheryfa Luna\nDouble je - Christophe Willem\nJacques a dit - Christophe Willem\nElle me contrôle - M. Pokora\nJuste une photo de toi - M. Pokora\nJ'traîne des pieds - Olivia Ruiz\nLa Femme chocolat - Olivia Ruiz\nMa révolution - Jenifer\nAu soleil - Jenifer\nJ'attends l'amour - Jenifer\nPrès de moi - Lorie\nToute seule - Lorie\nCassé - Nolwenn Leroy\nMademoiselle Juliette - Alizée\n#p10|Années 2010\nAlors on danse - Stromae\nPapaoutai - Stromae\nFormidable - Stromae\nTous les mêmes - Stromae\nTa fête - Stromae\nJe veux - Zaz\nOn ira - Zaz\nÉblouie par la nuit - Zaz\nDernière danse - Indila\nTourner dans le vide - Indila\nS.O.S - Indila\nBella - Maître Gims\nSapés comme jamais - Maître Gims\nEst-ce que tu m'aimes ? - Maître Gims\nJ'me tire - Maître Gims\nDjadja - Aya Nakamura\nPookie - Aya Nakamura\nCopines - Aya Nakamura\nBalance ton quoi - Angèle\nTout oublier - Angèle\nLa Loi de Murphy - Angèle\nJour 1 - Louane\nAvenir - Louane\nJe vole - Louane\nOn écrit sur les murs - Kids United\nSur ma route - Black M\nComme moi - Black M\nLe Sens de la vie - Tal\nElle me dit - Mika\nLa Grenade - Clara Luciani\nChristine - Christine and the Queens\nSaint-Claude - Christine and the Queens\nPetite Émilie - Keen'V\nReine - Dadju\nJaloux - Dadju\nAndalouse - Kendji Girac\nColor Gitano - Kendji Girac\nConmigo - Kendji Girac\nAvant toi - Vitaa\nÇa va ça vient - Vitaa\nDommage - Bigflo & Oli\nPlus tard - Bigflo & Oli\nTout va bien - Orelsan\nLa Pluie - Orelsan\nBasique - Orelsan\nEgo - Willy William\nPas là - Vianney\nJe m'en vais - Vianney\nJ'ai cherché - Amir\nOn s'attache - Christophe Maé\nIl est où le bonheur - Christophe Maé\nBelle demoiselle - Christophe Maé\nParis-Seychelles - Julien Doré\nLe Lac - Julien Doré\nCoco Câline - Julien Doré\nUn homme debout - Claudio Capéo\nLes Planètes - M. Pokora\nL'Horloge tourne - Mickaël Miro\nFemme de couleur - Shy'm\nEt alors ! - Shy'm\nBruxelles - Boulevard des Airs\nAllez reste - Boulevard des Airs\n#prec|Tubes récents\nMais je t'aime - Grand Corps Malade\nTout l'univers - Gjon's Tears\nVoilà - Barbara Pravi\nBande organisée - Jul\nLa Kiffance - Naps\nSanté - Stromae\nL'enfer - Stromae\nFils de joie - Stromae\nLe Dernier Jour du disco - Juliette Armanet\nBrûler le feu - Juliette Armanet\nBruxelles je t'aime - Angèle\nDémons - Angèle\nMon amour - Slimane\nDoudou - Aya Nakamura\nLe Temps - Tayc\nJefe - Ninho\nLettre à une femme - Ninho\nCiel - Gims\nLa Symphonie des éclairs - Zaho de Sagazan\nUn jour je marierai un ange - Pierre de Maere\nLe Reste - Clara Luciani\nTa marinière - Hoshi\nAmour censure - Hoshi\nQuand je marche - Ben Mazué\nLe Coach - Soprano\nEt bien - Mentissa\nOn fait comme si - Calogero\nBeau-papa - Vianney\nRêves de gosse - Amir\nAnissa - Wejdene\nÇa va ça va - Claudio Capéo\n#p26|Tubes 2026\nmelodrama - Disiz & Theodora\nLOVE YOU - Nono La Grinta\nPocahontas - PLK\nMON BÉBÉ - RnBoi\nPilé - Mauvais Djo\nMaladie - Mauvais Djo\nWagyu - Mauvais Djo\nBMS - Rambo Goyard\nSexy Nana - Aya Nakamura\nPineapple - Leto\nRÉNÉ CAOVILLA - Gambi\nJe ne serai jamais - Zélie\nTant pis pour elle - Charlotte Cardin\nRegarde! - Monroe\nLa recette - Jeck\nDis-moi oui - Santa\nLa Lune - Christophe Maé\nMalaïka - Angélique Kidjo\nDansons - Céline Dion\nBonjour, pardon, merci - Céline Dion\nComme Caroline - Zaho\nMichelle - Noam Bettan\nPeu importe - Zazie\nC'est à qui le tour - Mylène Farmer\nDes lols et des quoi - Mylène Farmer\nJ'me demande - Ambre\nLe petit pêcheur - Manon Lisa\nSoleil - Gims\nSoirée mondaine - Oria\nUne seule vie - Angèle\nSous influence - Eddy de Pretto\nEnfin bon - TeddyBear\nChaussures roses - TeddyBear\nLe plus beau - TeddyBear\nPoudrière - La Fouine\nÉté avec toi - Adèle Castillon\nSoon - Mosimann\nTe rencontrer encore - Estl\nTu n'es plus là - Doz\nJ'ai menti - Vianney\nD'or et d'étain - Vianney\n#p25|Tubes 2025\nNinao - Gims\nParisienne - Gims\nSois pas timide - Gims\nSpider - Gims\nUn monde à l'autre - GP Explorer\nFeel Good - Charlotte Cardin\nKYKY2BONDY - Hamza\nCartier Santos - SDM\nMood - KeBlack\nMelrose Place - KeBlack\nParis - Nono La Grinta\nPélican - L2B\nSoleil bleu - Bleu Soleil\nZou Bisou - Theodora\nRuinart - R2\nDolce Camara - Booba\nMa meilleure ennemie - Stromae\nJe te laisserai des mots - Patrick Watson\nRoi - Vidéoclub\nCeux qu'on était - Pierre Garnier\n#pcla|Grands classiques\nLa Bohème - Charles Aznavour\nEmmenez-moi - Charles Aznavour\nFor me formidable - Charles Aznavour\nMes amis, mes amours, mes emmerdes - Charles Aznavour\nNe me quitte pas - Jacques Brel\nAmsterdam - Jacques Brel\nQuand on n'a que l'amour - Jacques Brel\nLes Bonbons - Jacques Brel\nCes gens-là - Jacques Brel\nLa Vie en rose - Édith Piaf\nNon, je ne regrette rien - Édith Piaf\nHymne à l'amour - Édith Piaf\nPadam padam - Édith Piaf\nMilord - Édith Piaf\nLa Foule - Édith Piaf\nLes Champs-Élysées - Joe Dassin\nL'Été indien - Joe Dassin\nComme d'habitude - Claude François\nAlexandrie Alexandra - Claude François\nLe Sud - Nino Ferrer\nLes Cornichons - Nino Ferrer\nQue je t'aime - Johnny Hallyday\nLes Copains d'abord - Georges Brassens\nLa Mauvaise Réputation - Georges Brassens\nChanson pour l'Auvergnat - Georges Brassens\nLe Gorille - Georges Brassens\nJe l'aime à mourir - Francis Cabrel\nL'Encre de tes yeux - Francis Cabrel\nDouce France - Charles Trenet\nLa Mer - Charles Trenet\nY'a d'la joie - Charles Trenet\nLe Lion est mort ce soir - Henri Salvador\nSyracuse - Henri Salvador\nLe Petit Bal perdu - Bourvil\nLa Tactique du gendarme - Bourvil\nLes Feuilles mortes - Yves Montand\nÀ bicyclette - Yves Montand\nMexico - Luis Mariano\nLa Javanaise - Serge Gainsbourg\nLes Gens du Nord - Enrico Macias\nLes Filles de mon pays - Enrico Macias\nMa plus belle histoire d'amour - Barbara\nNantes - Barbara\nLe Métèque - Georges Moustaki\nMa liberté - Georges Moustaki\nLes Moulins de mon cœur - Michel Legrand\nLe Déserteur - Boris Vian\nIl suffirait de presque rien - Serge Reggiani\nLily - Pierre Perret\n#plg|Légendes\nRequiem pour un fou - Johnny Hallyday\nDiego libre dans sa tête - Johnny Hallyday\nLaura - Johnny Hallyday\nMarie - Johnny Hallyday\nSang pour sang - Johnny Hallyday\nDerrière l'amour - Johnny Hallyday\nJ'ai oublié de vivre - Johnny Hallyday\nToute la musique que j'aime - Johnny Hallyday\nÇa ne finira jamais - Johnny Hallyday\nGabrielle - Johnny Hallyday\nLe Rire du sergent - Michel Sardou\nJe vole - Michel Sardou\nLes Ricains - Michel Sardou\nLa Java de Broadway - Michel Sardou\nUne fille aux yeux clairs - Michel Sardou\nChanteur de jazz - Michel Sardou\nVladimir Ilitch - Michel Sardou\nJe viens du Sud - Michel Sardou\nLes Villes de solitude - Michel Sardou\nLà-bas - Jean-Jacques Goldman\nNos mains - Jean-Jacques Goldman\nRouge - Jean-Jacques Goldman\nÀ nos actes manqués - Jean-Jacques Goldman\nIl changeait la vie - Jean-Jacques Goldman\nBelinda - Claude François\nJe vais à Rio - Claude François\nLe Mal aimé - Claude François\nChanson populaire - Claude François\nLa Dernière Séance - Eddy Mitchell\nCouleur menthe à l'eau - Eddy Mitchell\nPas de boogie woogie - Eddy Mitchell\nLaisse-moi t'aimer - Mike Brant\nQui saura - Mike Brant\nUne femme amoureuse - Mireille Mathieu\nMon credo - Mireille Mathieu\nPardonne-moi ce caprice d'enfant - Mireille Mathieu\nUne histoire d'amour - Mireille Mathieu\nTellement j'ai d'amour pour toi - Céline Dion\nD'amour ou d'amitié - Céline Dion\nL'amour existe encore - Céline Dion\nLequel de nous - Patrick Bruel\nJ'te mentirais - Patrick Bruel\n#pfem|Chanteuses\nSans logique - Mylène Farmer\nJe te rends ton amour - Mylène Farmer\nOptimistique-moi - Mylène Farmer\nLes Hommes qui passent - Patricia Kaas\nMarilyn & John - Vanessa Paradis\nDivine Idylle - Vanessa Paradis\nDis-lui toi que je t'aime - Vanessa Paradis\nJe t'aime - Lara Fabian\nTout - Lara Fabian\nImmortelle - Lara Fabian\nSi tu m'aimes - Lara Fabian\nZen - Zazie\nJe suis un homme - Zazie\nRue de la Paix - Zazie\nJ'envoie valser - Zazie\nDonne-moi le temps - Jenifer\nJuste pour me souvenir - Nolwenn Leroy\nJe serai (ta meilleure amie) - Lorie\nLa Ceinture - Élodie Frégé\nTa douleur - Camille\nEntre nous - Chimène Badi\nJe viens du sud - Chimène Badi\nT'en va pas - Elsa\nAimer jusqu'à l'impossible - Tina Arena\nAller plus haut - Tina Arena\nJe m'appelle Hélène - Hélène Rollès\nParle-moi - Isabelle Boulay\nSur un prélude de Bach - Maurane\nJohn - Desireless\nPull marine - Isabelle Adjani\nNe m'appelle pas - Nolwenn Leroy\nNue - Clara Luciani\n#pdis|Disney & dessins animés\nLibérée, délivrée - Anaïs Delva\nJe voudrais un bonhomme de neige - La Reine des neiges\nDans un autre monde - Charlène Duval\nCe rêve bleu - Aladdin\nPrince Ali - Aladdin\nJe suis ton meilleur ami - Aladdin\nHakuna Matata - Le Roi lion\nJe voudrais déjà être roi - Le Roi lion\nL'Histoire de la vie - Le Roi lion\nL'amour brille sous les étoiles - Le Roi lion\nIl en faut peu pour être heureux - Le Livre de la jungle\nÊtre un homme comme vous - Le Livre de la jungle\nSous l'océan - La Petite Sirène\nPartir là-bas - La Petite Sirène\nEmbrasse-la - La Petite Sirène\nComme un homme - Mulan\nLe Bleu lumière - Vaiana\nPour les hommes - Vaiana\nNe parlons pas de Bruno - Encanto\nL'Air du vent - Pocahontas\nHistoire éternelle - La Belle et la Bête\nC'est la fête - La Belle et la Bête\nOù est la vraie vie - Raiponce\nJe veux y croire - Raiponce\nUn jour mon prince viendra - Blanche-Neige\nSiffler en travaillant - Blanche-Neige\nBibbidi-Bobbidi-Boo - Cendrillon\nTout le monde veut devenir un cat - Les Aristochats\nUn morceau de sucre - Mary Poppins\nSupercalifragilisticexpialidocious - Mary Poppins\nDe zéro en héros - Hercule\nJe suis ton ami - Toy Story\nQuand on prie la bonne étoile - Pinocchio\nBécassine c'est ma cousine - Chantal Goya\nPandi Panda - Chantal Goya\nUn lapin - Chantal Goya\nHou la menteuse - Dorothée\nAllô allô monsieur l'ordinateur - Dorothée\nGoldorak - Noam\nCapitaine Flam - Jean-Jacques Debout\nLes Schtroumpfs - Le Père Abraham\nPokémon attrapez-les tous - Pokémon\nUn monde sans danger - Julien Lamassonne\nLa Petite Charlotte - Henri Dès\nVois sur ton chemin - Les Choristes\nCaresse sur l'océan - Les Choristes\n#pcm|Comédies musicales\nBelle - Garou\nLe Temps des cathédrales - Bruno Pelletier\nVivre - Hélène Ségara\nDanse mon Esmeralda - Garou\nLune - Bruno Pelletier\nL'Envie d'aimer - Daniel Lévi\nLes Rois du monde - Roméo et Juliette\nAimer - Roméo et Juliette\nUn jour - Roméo et Juliette\nL'Assasymphonie - Florent Mothe\nTatoue-moi - Mikelangelo Loconte\nLe Bien qui fait mal - Mikelangelo Loconte\nVivre à en crever - Mozart l'opéra rock\nÇa ira mon amour - Rod Janois\nÊtre à la hauteur - Emmanuel Moire\nTant qu'on rêve encore - Le Roi Soleil\nJe fais de toi mon essentiel - Emmanuel Moire\nLe Blues du businessman - Claude Dubois\nSOS d'un terrien en détresse - Daniel Balavoine\nLes Uns contre les autres - Fabienne Thibeault\nLe monde est stone - Fabienne Thibeault\nQuand on arrive en ville - Daniel Balavoine\nLa Chanson des jumelles - Les Demoiselles de Rochefort\nRecette pour un cake d'amour - Catherine Deneuve\n#prap|Rap français\nBouge de là - MC Solaar\nCaroline - MC Solaar\nNouveau western - MC Solaar\nTonton du bled - 113\nHiro - Soprano\nCosmo - Soprano\nEn feu - Soprano\nLa Boulette - Diam's\nDJ - Diam's\nJeune demoiselle - Diam's\nMa France à moi - Diam's\nDésolé - Sexion d'Assaut\nAvant qu'elle parte - Sexion d'Assaut\nMa direction - Sexion d'Assaut\nOn verra - Nekfeu\nAu DD - PNL\nTchikita - Jul\nDalida - Soolking\nLiberté - Soolking\nRéseaux - Niska\nMacarena - Damso\nTrop beau - Lomepal\nYeux disent - Lomepal\nToucher l'horizon - Oxmo Puccino\nGibraltar - Abd al Malik\nSaint-Denis - Grand Corps Malade\nJe zappe et je mate - Passi\nJ'pète les plombs - Disiz\nGravé dans la roche - Sniper\nDreamin' - Youssoupha\nMa belle - Moha La Squale\n#prock|Pop-rock français\nAux sombres héros de l'amer - Noir Désir\nUn jour en France - Noir Désir\nTrois nuits par semaine - Indochine\nCanary Bay - Indochine\nTes yeux noirs - Indochine\nUn été français - Indochine\nHygiaphone - Téléphone\nNew York avec toi - Téléphone\nArgent trop cher - Téléphone\nLa Bombe humaine - Téléphone\nZobi la mouche - Les Négresses Vertes\nAntisocial - Trust\nOsez Joséphine - Alain Bashung\nVertige de l'amour - Alain Bashung\nGaby oh Gaby - Alain Bashung\nMa petite entreprise - Alain Bashung\nC'est comme ça - Les Rita Mitsouko\nAndy - Les Rita Mitsouko\nTemps à nouveau - Jean-Louis Aubert\nDis-moi - BB Brunes\nL'Autre Finistère - Les Innocents\nLe Chemin - Kyo\nDernière danse - Kyo\nLola - Superbus\nLa Tête en arrière - Luke\nLambé an dro - Matmatah\nL'Amour à la plage - Niagara\nPendant que les champs brûlent - Niagara\nLe Bon Temps du rock and roll - Johnny Hallyday\nTombé du ciel - Jacques Higelin\nLes Mains d'or - Bernard Lavilliers\nDéjeuner en paix - Stephan Eicher\nLes Filles du bord de mer - Arno\n#pdan|Soirée dansante\nLa Danse des canards - J.J. Lionel\nLes Sardines - Patrick Sébastien\nLe Petit Bonhomme en mousse - Patrick Sébastien\nTourner les serviettes - Patrick Sébastien\nLe Bal masqué - La Compagnie Créole\nC'est bon pour le moral - La Compagnie Créole\nÇa fait rire les oiseaux - La Compagnie Créole\nTata Yoyo - Annie Cordy\nLa Bonne du curé - Annie Cordy\nChante - Les Forbans\nMaldòn - Zouk Machine\nPremier Gaou - Magic System\nBouger bouger - Magic System\nAllez ola olé - Jessy Matador\nBorn to Be Alive - Patrick Hernandez\nOn va s'aimer - Gilbert Montagné\nSous les sunlights des tropiques - Gilbert Montagné\nLa Chenille - La Bande à Basile\nViens boire un p'tit coup à la maison - Licence IV\nSaga Africa - Yannick Noah\nSimon Papa Tara - Yannick Noah\nÇa plane pour moi - Plastic Bertrand\nLaisse tomber tes problèmes - Collectif Métissé\nLes Jolies Colonies de vacances - Pierre Perret\nLe Soleil donne - Laurent Voulzy\nAimons-nous vivants - François Valéry\nVous les femmes - Julio Iglesias\nJe n'aurai pas le temps - Michel Fugain\nPlus rien ne m'étonne - Tiken Jah Fakoly\nBons baisers de Fort-de-France - La Compagnie Créole\n#pfra|Francophonie\nGens du pays - Gilles Vigneault\nMon pays - Gilles Vigneault\nQuand les hommes vivront d'amour - Raymond Lévesque\nLa Complainte du phoque en Alaska - Beau Dommage\nJe ne suis qu'une chanson - Ginette Reno\nUn peu plus haut, un peu plus loin - Jean-Pierre Ferland\nOrdinaire - Robert Charlebois\nLindberg - Robert Charlebois\nJe reviendrai à Montréal - Robert Charlebois\nLes Étoiles filantes - Les Cowboys Fringants\nL'Amérique pleure - Les Cowboys Fringants\nEnsemble - Les Cowboys Fringants\nTu m'aimes-tu - Richard Desjardins\nLe Cœur est un oiseau - Richard Desjardins\nDans un spoutnik - Daniel Bélanger\nIl me reste un pays - Gilles Vigneault\nÇa va de soi - Kevin Parent\nSeigneur - Kevin Parent\nLe Monde est stone - Céline Dion\nLe Petit Roi - Jean-Pierre Ferland\nUne chance qu'on s'a - Jean-Pierre Ferland\nIls s'aiment - Daniel Lavoie\n#pint|Hits internationaux\nBohemian Rhapsody - Queen\nWe Will Rock You - Queen\nDon't Stop Me Now - Queen\nBillie Jean - Michael Jackson\nThriller - Michael Jackson\nBeat It - Michael Jackson\nImagine - John Lennon\nHey Jude - The Beatles\nLet It Be - The Beatles\nYellow Submarine - The Beatles\nDancing Queen - ABBA\nMamma Mia - ABBA\nWaterloo - ABBA\nI Will Survive - Gloria Gaynor\nLike a Prayer - Madonna\nGirls Just Want to Have Fun - Cyndi Lauper\nSweet Caroline - Neil Diamond\nHotel California - Eagles\nEvery Breath You Take - The Police\nAfrica - Toto\nLivin' on a Prayer - Bon Jovi\nWonderwall - Oasis\n...Baby One More Time - Britney Spears\nWannabe - Spice Girls\nMy Heart Will Go On - Céline Dion\nI Will Always Love You - Whitney Houston\nShape of You - Ed Sheeran\nPerfect - Ed Sheeran\nSomeone Like You - Adele\nRolling in the Deep - Adele\nHello - Adele\nHappy - Pharrell Williams\nUptown Funk - Mark Ronson\nShallow - Lady Gaga\nPoker Face - Lady Gaga\nUmbrella - Rihanna\nDiamonds - Rihanna\nHalo - Beyoncé\nSingle Ladies - Beyoncé\nShake It Off - Taylor Swift\nBlinding Lights - The Weeknd\nBad Guy - Billie Eilish\nFlowers - Miley Cyrus\nAs It Was - Harry Styles\nViva la Vida - Coldplay\nYellow - Coldplay\nCounting Stars - OneRepublic\nBeliever - Imagine Dragons\nYMCA - Village People\nTake On Me - a-ha\nSweet Child o' Mine - Guns N' Roses\nWake Me Up Before You Go-Go - Wham!\nFootloose - Kenny Loggins\nEye of the Tiger - Survivor\nDon't Stop Believin' - Journey\nIt's My Life - Bon Jovi\nStayin' Alive - Bee Gees\nGimme! Gimme! Gimme! - ABBA\nLove Story - Taylor Swift\nLet It Go - Idina Menzel\nSorry - Justin Bieber\nRoyals - Lorde\nFirework - Katy Perry\nRoar - Katy Perry\nSmells Like Teen Spirit - Nirvana\nSeven Nation Army - The White Stripes\nMr. Brightside - The Killers\nZombie - The Cranberries\nTorn - Natalie Imbruglia\nToxic - Britney Spears\nCrazy in Love - Beyoncé\nHips Don't Lie - Shakira\nWaka Waka - Shakira\nCan't Stop the Feeling! - Justin Timberlake\nLevitating - Dua Lipa\nDon't Start Now - Dua Lipa\nBad Romance - Lady Gaga\nSomeone You Loved - Lewis Capaldi\n#pnoe|Noël\nPetit Papa Noël - Tino Rossi\nMon plus beau Noël - Johnny Hallyday\nVive le vent - Noël\nLe Petit Renne au nez rouge - Noël\nAll I Want for Christmas Is You - Mariah Carey\nLast Christmas - Wham!\nJingle Bell Rock - Bobby Helms\nLet It Snow - Dean Martin\nFeliz Navidad - José Feliciano\nRockin' Around the Christmas Tree - Brenda Lee\nIt's Beginning to Look a Lot Like Christmas - Michael Bublé\nSanta Tell Me - Ariana Grande\nUnderneath the Tree - Kelly Clarkson\nHappy Xmas (War Is Over) - John Lennon\nDo They Know It's Christmas? - Band Aid\nDriving Home for Christmas - Chris Rea\nWonderful Christmastime - Paul McCartney\nMistletoe - Justin Bieber\nMerry Christmas Everyone - Shakin' Stevens\n#pamo|Chansons d'amour\nIl n'y a pas d'amour heureux - Georges Brassens\nLes Amoureux des bancs publics - Georges Brassens\nLa Chanson des vieux amants - Jacques Brel\nAimer à perdre la raison - Jean Ferrat\nLe Temps de vivre - Georges Moustaki\nMon amour, mon ami - Marie Laforêt\nViens viens - Marie Laforêt\nLa Dernière Valse - Mireille Mathieu\nQu'est-ce que t'es belle - Marc Lavoine\nParis - Marc Lavoine\nSi tu veux m'essayer - Florent Pagny\nChanter - Florent Pagny\nJe te survivrai - Jean-Pierre François\nTu es mon autre - Lara Fabian\nJ'y crois encore - Lara Fabian\nRien qu'une larme - Mike Brant\nC'est ma prière - Mike Brant\nRegrets - Mylène Farmer\nMon vieux - Daniel Guichard\nLa Tendresse - Bourvil\nTant de belles choses - Françoise Hardy\nQue tu reviennes - Patrick Fiori\nLe Paradis blanc - Michel Berger\nLa Groupie du pianiste - Michel Berger\nQuelques mots d'amour - Michel Berger\nChanter pour ceux qui sont loin de chez eux - Michel Berger\nTu t'en vas - Alain Barrière\nElle était si jolie - Alain Barrière\n#pret|Rétro & guinguette\nMarinella - Tino Rossi\nJ'attendrai - Rina Ketty\nMa cabane au Canada - Line Renaud\nC'est si bon - Yves Montand\nLa Belle Vie - Sacha Distel\nScoubidou - Sacha Distel\nMon amant de Saint-Jean - Lucienne Delyle\nFleur de Paris - Maurice Chevalier\nValentine - Maurice Chevalier\nProsper - Maurice Chevalier\nParis sera toujours Paris - Maurice Chevalier\nAh ! le petit vin blanc - Lina Margy\nQue reste-t-il de nos amours - Charles Trenet\nBoum ! - Charles Trenet\nLe Jardin extraordinaire - Charles Trenet\nJe chante - Charles Trenet\nLa Romance de Paris - Charles Trenet\nUne chanson douce - Henri Salvador\nDans mon île - Henri Salvador\nJardin d'hiver - Henri Salvador\nLe Plus Beau Tango du monde - Alibert\nLes Amants d'un jour - Édith Piaf\nL'Accordéoniste - Édith Piaf\nMon légionnaire - Édith Piaf\nSous le ciel de Paris - Édith Piaf\nLes Trois Cloches - Édith Piaf\nJe suis seul ce soir - Léo Marjane\nLes Roses blanches - Berthe Sylva\nOn n'a pas tous les jours vingt ans - Berthe Sylva\nÇa c'est Paris - Mistinguett\nMon homme - Mistinguett\nAvoir un bon copain - Henri Garat\nFélicie aussi - Fernandel\nIgnace - Fernandel\n#pin2|Hits internationaux récents\nThe Fate of Ophelia - Taylor Swift\nOpalite - Taylor Swift\nEnd of Beginning - Djo\nI Just Might - Bruno Mars\nWhere Is My Husband! - Raye\nSwim - BTS\nZoo - Shakira\nDai Dai - Shakira\nChoosin' Texas - Ella Langley\nMr. Know It All - Teddy Swims\nBabydoll - Dominic Fike\nback to friends - sombr\nMan I Need - Olivia Dean\nMessy - Lola Young\nDtMF - Bad Bunny\nNUEVAYoL - Bad Bunny\nJamaican (Bam Bam) - Hugel\nGolden - HUNTR/X\nOrdinary - Alex Warren\nAnother Love - Tom Odell";
+const PCOL=['#ff2e88','#2ec5ff','#ffd23f','#3ddc84','#b26bff','#ff8a3d','#4dd0c8','#ff5d73'];
+const PACKS=PACKDATA.split('\n#').map((b,k)=>{const ls=b.replace(/^#/,'').split('\n'),[id,n]=ls[0].split('|');return[id,n,PCOL[k%PCOL.length],ls.slice(1).filter(Boolean)]});
+const packName=id=>(PACKS.find(x=>x[0]===id)||[0,''])[1];
+const packDone=p=>p[3].filter(q=>doneQ[q]===1).length,packTried=p=>p[3].filter(q=>q in doneQ).length;
+const tileHtml=p=>{const d=packDone(p),t=packTried(p),full=t>=p[3].length;return`<button class="pk ${full?'done':''}" data-pk="${p[0]}" style="--c:${p[2]}" ${busy?'disabled':''}><b>${esc(p[1])}</b><small>${p[3].length} titres · ${t?d+' importés'+(full?'':' (en cours)'):'toucher pour importer'}</small></button>`};
+function renderPacks(){$('#packs').innerHTML=PACKS.map(tileHtml).join('');const tot=PACKS.reduce((a,p)=>a+p[3].length,0),left=PACKS.reduce((a,p)=>a+p[3].length-packTried(p),0);$('#allGo').textContent=left?`Tout importer (${left} titres, ~${Math.ceil(left*1.6/60)} min)`:`Tous les packs sont importés (${tot} titres)`;$('#allGo').disabled=busy||!left}
+function renderPackTile(id){const p=PACKS.find(x=>x[0]===id),el=p&&$(`.pk[data-pk="${id}"]`);if(el)el.outerHTML=tileHtml(p)}
+$('#packs').onclick=async e=>{const b=e.target.closest('.pk');if(!b||busy)return;const p=PACKS.find(x=>x[0]===b.dataset.pk);if(packTried(p)>=p[3].length){toast('Pack déjà importé');return}snd('fan');const n=await runLot(p[3],$('#packMsg'),p[0]);if(n>0)boom(160);renderPacks()};
+$('#allGo').onclick=async()=>{if(busy)return;snd('fan');let tot=0;for(const p of PACKS){if(packTried(p)>=p[3].length)continue;const n=await runLot(p[3],$('#packMsg'),p[0]);if(n<0)break;tot+=n}renderPacks();if(tot){boom(250);toast(`${tot} chansons ajoutées au total !`,'gold')}};
+$('#stopGo').onclick=()=>{stopReq=true;$('#packMsg').textContent='Arrêt après la chanson en cours…'};
+
+$('#file').onchange=async e=>{let n=0;for(const f of e.target.files){try{n+=importText(await f.text(),f.name)}catch(er){}}e.target.value='';imported(n)};
+$('#imp').onclick=()=>{try{const n=importText($('#impT').value,'liste.json');$('#impT').value='';imported(n)}catch(e){toast('Liste illisible')}};
+
+function renderOpt(){$('#oSnd').textContent='Son : '+(opts.snd?'activé':'coupé');$('#oSoft').textContent='Fautes de frappe : '+(opts.soft?'1 tolérée par mot long':'aucune (mode strict)');$$('#oTime .btn').forEach(b=>b.classList.toggle('on',+b.dataset.s===opts.time));$('#oTiles').textContent='Réponse : '+(opts.tiles?'tuiles à toucher (points ÷2)':'clavier ou micro');$('#oFam').textContent='Mode famille : '+(famOn()?'activé (paroles crues écartées)':'désactivé')}
+$('#oTiles').onclick=()=>{opts.tiles=!opts.tiles;save();renderOpt();snd('tap')};$('#oFam').onclick=()=>{opts.family=!famOn();save();renderOpt();snd('tap')};
+$('#oSnd').onclick=()=>{opts.snd=!opts.snd;save();renderOpt();snd('tap')};$('#oSoft').onclick=()=>{opts.soft=!opts.soft;save();renderOpt();snd('tap')};
+$('#oTime').onclick=e=>{const b=e.target.closest('[data-s]');if(b){opts.time=+b.dataset.s;save();renderOpt();snd('tap')}};
+let rArm=false;$('#oReset').onclick=e=>{if(!rArm){rArm=true;e.target.textContent='Confirmer la remise à zéro ?';setTimeout(()=>{rArm=false;e.target.textContent='Remettre XP et trophées à zéro'},3000)}else{prof={xp:0,best:0,games:0,tro:{},chests:0};save();rArm=false;e.target.textContent='Remettre XP et trophées à zéro';toast('Progression remise à zéro')}};
+
+/* ===== modes : tuiles, défi du jour, duel ===== */
+function modeUI(){const duel=G.mode==='duel';$('#mic').style.display=SR?'':'none';$('.ansrow').style.display=(R.tiles||duel)?'none':'';$('#bbar').style.display=duel?'none':'';$('#tiles').innerHTML='';$('#duel').innerHTML='';$('#dsc').innerHTML='';
+if(R.tiles)renderTiles();if(duel)renderDuel()}
+function renderTiles(){const free=freeIdx(),ans=free.map(j=>R.toks[j].w.replace(/[,.;:!?»«"]+$/,''));
+if(!R.tw){const key=w=>norm(w).join(' '),have=new Set(ans.map(key)),pool=[...new Set(R.toks.map(t=>t.w.replace(/[,.;:!?»«"]+$/,'')).filter(w=>w&&!have.has(key(w))))];
+const nd=Math.min(pool.length,ans.length<=4?3:4),dec=[];shuf(pool);for(const w of pool){if(dec.length>=nd)break;dec.push(w)}R.tw=shuf(ans.map(w=>({w})).concat(dec.map(w=>({w,x:1}))))}
+const used=new Set(R.picked);$('#tiles').innerHTML=R.tw.map((t,i)=>`<button class="tl" data-t="${i}" ${used.has(i)||R.done?'disabled':''}>${esc(t.w)}</button>`).join('')+`<button class="tl" id="tlBack" style="background:linear-gradient(#ffb3c7,#ff6a95)" ${!R.picked.length||R.done?'disabled':''}>Effacer</button>`}
+$('#tiles').onclick=e=>{const b=e.target.closest('.tl');if(!b||b.disabled||!R||R.done)return;snd('tap');
+if(b.id==='tlBack'){R.picked.pop()}else R.picked.push(+b.dataset.t);
+$('#ans').value=R.picked.map(i=>R.tw[i].w).join(' ');updSlots();renderTiles();
+const need=freeIdx().length;if(R.picked.length>=need)setTimeout(validate,250)};
+/* bouton suivant commun aux modes */
+function modeNextBtn(){const last=G.mode==='daily'?G.step>=4:G.round+1>=G.N;$('#rBtns').innerHTML=`<button class="btn big pink" id="mnx">${last?'Voir le résultat':'Chanson suivante'} ›</button>`;$('#mnx').onclick=()=>{snd('tap');G.mode==='daily'?dailyNext():duelNext()}}
+/* défi du jour */
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+function dailyStore(){const d=LS.get('daily',{date:'',scores:[]});return d.date===today()?d:{date:today(),scores:[]}}
+function dailySeq(){const day=today();let seed=0;for(const c of day)seed=seed*31+c.charCodeAt(0)|0;const rng=mulberry(seed),pool=famPool().slice().sort((a,b)=>(a.t+a.a).localeCompare(b.t+b.a)),seq=[],taken=new Set();
+for(let k=0;k<5;k++){const n=PAL[k].n;for(let tries=0;tries<200;tries++){const x=pool[Math.floor(rng()*pool.length)],key=x.t+'|'+x.a;if(!x||taken.has(key))continue;const song={t:x.t,c:x.p||'m',l:x.l,a:x.a},gp=pickGap(song,n,false,rng);if(gp){taken.add(key);seq.push({song,gp});break}}}return seq.length===5?seq:null}
+function askName(title,def,cb){$('#mbox').innerHTML=`<p class="kicker">${esc(title)}</p><h3 style="margin:8px 0 12px">Qui joue ?</h3><input class="inp" id="nmIn" maxlength="14" value="${esc(def)}" aria-label="Prénom"><div class="row" style="margin-top:12px"><button class="btn" id="nmNo">Annuler</button><button class="btn pink" id="nmOk">C'est parti</button></div>`;$('#modal').classList.add('on');
+const go2=()=>{const v=$('#nmIn').value.trim()||def;$('#modal').classList.remove('on');cb(v)};$('#nmOk').onclick=go2;$('#nmIn').onkeydown=e=>{if(e.key==='Enter')go2()};$('#nmNo').onclick=()=>$('#modal').classList.remove('on');setTimeout(()=>{try{$('#nmIn').select()}catch(e){}},50)}
+$('#dailyGo').onclick=()=>{if(famPool().length<5){toast('Importe d\'abord un pack de chansons !');go('songs');return}const seq=dailySeq();if(!seq){toast('Pas assez de chansons pour le défi');return}
+askName('Défi du jour',LS.get('dname',names[0]||'Joueur 1'),nm=>{LS.set('dname',nm);lastSolo=false;lastMode='daily';
+G={mode:'daily',seq,did:Date.now(),players:[{name:nm,col:PC[0],score:0,streak:0,inv:{ini:1,deux:1,qcm:1,x2:0,temps:0,bouc:0},used:new Set()}],tours:1,tour:1,cur:0,step:0,pot:0,usedSongs:new Set(),newTro:[]};
+snd('fan');toast('Défi du jour : 5 chansons de plus en plus dures');startRound(seq[0].song,seq[0].gp)})};
+function dailyNext(){G.step++;if(G.step<5)return startRound(G.seq[G.step].song,G.seq[G.step].gp);
+const p=P(),d=dailyStore();d.scores.push({id:G.did,name:p.name,score:p.score});d.scores.sort((a,b)=>b.score-a.score);LS.set('daily',d);
+const t=today(),y=new Date();y.setDate(y.getDate()-1);const ys=y.getFullYear()+'-'+String(y.getMonth()+1).padStart(2,'0')+'-'+String(y.getDate()).padStart(2,'0');
+if(prof.dLast!==t){prof.dStreak=prof.dLast===ys?(prof.dStreak||0)+1:1;prof.dLast=t}if(prof.dStreak>=3)unlock('assidu');save();podium()}
+/* duel */
+$('#duelGo').onclick=()=>{if(allSongs().length<4){toast('Importe d\'abord un pack de chansons !');go('songs');return}
+const n1=(names[0]||'').trim()||'Joueur 1',n2=(names[1]||'').trim()||'Joueur 2';lastSolo=false;lastMode='duel';
+G={mode:'duel',N:10,round:0,players:[n1,n2].map((n,i)=>({name:n,col:PC[i],score:0,streak:0,inv:{ini:0,deux:0,qcm:0,x2:0,temps:0,bouc:0},used:new Set()})),tours:1,tour:1,cur:0,step:0,pot:0,usedSongs:new Set(),newTro:[]};
+snd('fan');toast(`${n1} contre ${n2} : 10 chansons, buzzez puis chantez !`);duelRound()};
+function duelRound(){G.step=Math.min(4,Math.floor(G.round/2));const pal=PAL[G.step],all=shuf(allSongs());let song=all.find(s=>!G.usedSongs.has(s.t)&&pickGap(s,pal.n,true))||all.find(s=>pickGap(s,pal.n,true));if(!song){toast('Pas assez de chansons');G=null;go('songs');return}startRound(song)}
+function duelNext(){G.round++;if(G.round>=G.N){const ps=[...G.players].sort((a,b)=>b.score-a.score);if(ps[0].score>ps[1].score)unlock('dueliste');return podium()}duelRound()}
+function renderDuel(){$('#dsc').innerHTML=G.players.map(p=>`<span style="color:${p.col}">${esc(p.name)} ${p.score}</span>`).join('<span>–</span>');
+$('#duel').innerHTML=G.players.map((p,i)=>`<button class="dz ${R.buzz===i?'on':''}" data-d="${i}" style="--c:${p.col}" ${R.done||R.dl.includes(i)||(R.buzz!=null&&R.buzz!==i)?'disabled':''}>${esc(p.name)}<small>${R.buzz===i?'Chante !':R.dl.includes(i)?'Raté':'Buzz'}</small></button>`).join('')}
+$('#duel').onclick=e=>{const b=e.target.closest('.dz');if(!b||b.disabled||!R||R.done||R.buzz!=null)return;const i=+b.dataset.d;R.buzz=i;G.cur=i;snd('fan');renderDuel();
+if(SR){$('#extra').innerHTML=`<span class="heard">${esc(G.players[i].name)}, chante la suite !</span>`;$('#mic').click()}
+else{$('.ansrow').style.display='';$('#mic').style.display='none';$('#ans').disabled=false;$('#ans').focus()}};
+function duelJudge(cands){if(!R||R.done)return;let top={best:-1,win:[]},said='';for(const c of cands){const v=voiceScore(c);if(v.best>top.best){top=v;said=c}}
+const n=freeIdx().reduce((a,j)=>a+R.exp[j].length,0),thr=n<=3?.8:.72;
+if(top.best>=thr){$('#ans').value=freeIdx().map(j=>R.toks[j].w).join(' ');updSlots();$('#extra').innerHTML=`<span class="heard">Reconnu : « ${esc(said.trim())} »</span>`;validate();return}
+duelMiss(`J'ai entendu : « ${said.trim()} »`)}
+function duelMiss(msg){const i=R.buzz;R.dl.push(i);R.buzz=null;snd('ko');const other=G.players.findIndex((p,k)=>!R.dl.includes(k));
+if(other<0){$('#extra').innerHTML=`<span class="heard">${esc(msg)}</span>`;G.cur=i;validate();return}
+$('#extra').innerHTML=`<span class="heard">${esc(msg)}</span> · à ${esc(G.players[other].name)} de tenter !`;renderDuel()}
+
+renderHome();
+}
+</script>
+<style>
+.inst{position:fixed;left:12px;right:12px;bottom:max(12px,env(safe-area-inset-bottom));z-index:45;max-width:536px;margin:0 auto;display:flex;gap:12px;align-items:center;padding:12px 12px 12px 14px;border-radius:20px;background:linear-gradient(135deg,#3a1680,#1d0b42);border:2px solid var(--gold);box-shadow:0 14px 40px #000a,0 0 30px #ffd23f40;transform:translateY(160%);transition:transform .5s cubic-bezier(.2,1.4,.4,1)}
+.inst.on{transform:none}
+.inst img{width:52px;height:52px;border-radius:13px;flex:none}
+.inst p{margin:0;flex:1;font-size:14px;line-height:1.35;color:var(--mute)}
+.inst p b{display:block;color:#fff;font-size:16px}
+.inst .btn{width:auto;flex:none;min-height:44px;padding:8px 14px;font-size:15px}
+.inst .x{flex:none;width:36px;height:36px;font-size:18px;border-radius:10px}
+.ios-share{display:inline-block;vertical-align:-3px;width:16px;height:18px}
+</style>
+<div class="inst" id="inst" role="dialog" aria-label="Installer l'application">
+  <img src="apple-touch-icon.png" alt="">
+  <p id="instTxt"><b>Installe Paroles Party</b>Joue en plein écran, même hors ligne.</p>
+  <button class="btn pink" id="instGo">Installer</button>
+  <button class="x" id="instX" aria-label="Plus tard">×</button>
+</div>
+<script>
+{
+const box=document.getElementById('inst'),txt=document.getElementById('instTxt'),go=document.getElementById('instGo');
+const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+const ios=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+let later=0;try{later=+localStorage.getItem('pp_instLater')||0}catch(e){}
+const allowed=!standalone&&window.top===window.self&&Date.now()>later;
+let deferred=null;
+const show=()=>setTimeout(()=>box.classList.add('on'),2500);
+const hide=days=>{box.classList.remove('on');try{localStorage.setItem('pp_instLater',String(Date.now()+days*864e5))}catch(e){}};
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;if(allowed)show()});
+addEventListener('appinstalled',()=>{box.classList.remove('on');try{localStorage.setItem('pp_instLater',String(Date.now()+3650*864e5))}catch(e){}});
+if(allowed&&ios){
+  txt.innerHTML='<b>Installe Paroles Party</b>Touche <svg class="ios-share" viewBox="0 0 16 18" fill="none" stroke="#2ec5ff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 11V1M4.5 4.5 8 1l3.5 3.5M5 7.5H2.5v9h11v-9H11"/></svg> Partager, puis « Sur l\'écran d\'accueil ».';
+  go.textContent='OK';go.onclick=()=>hide(30);show();
+}else go.onclick=async()=>{if(!deferred)return hide(3);deferred.prompt();const r=await deferred.userChoice.catch(()=>({}));deferred=null;hide(r.outcome==='accepted'?3650:7)};
+document.getElementById('instX').onclick=()=>hide(3);
+}
+</script>
+<script>if('serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{})</script>
+</body>
+</html>
