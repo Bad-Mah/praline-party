@@ -75,6 +75,12 @@ html{overflow-x:hidden}body{overflow-x:clip!important;max-width:100%}
  .ans{grid-template-columns:1fr 1fr}
 }
 </style>
+<style>.rsm{display:flex;gap:8px;max-width:560px;width:100%;margin:6px auto 12px;position:relative;z-index:5}
+.rsm-go{flex:1;border:0;border-radius:16px;padding:10px 14px;font:inherit;font-weight:900;font-size:17px;line-height:1.2;color:#2a1600;background:linear-gradient(#ffe27a,#ffb703);box-shadow:0 5px 0 #b77900;cursor:pointer;text-align:start;animation:rsmP 1.8s ease-in-out infinite}
+.rsm-go small{display:block;font-size:12.5px;font-weight:800;opacity:.75;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rsm-x{border:0;border-radius:14px;width:46px;flex:none;font-size:18px;background:#ffffff22;color:#fff;cursor:pointer}
+@keyframes rsmP{50%{transform:scale(1.015)}}
+</style>
 </head>
 <body>
 
@@ -902,6 +908,25 @@ PACKS.push(...fresh);store.set('ppde_packs',PACKS);fresh.forEach(l=>{const p=l.s
 m.style.color='#3ddc97';m.textContent=`+${fresh.length} Frage${fresh.length>1?'n':''} hinzugefügt!${bad.length?` (${bad.length} Zeile${bad.length>1?'n':''} ignoriert)`:''}`;$('#pktxt').value='';renderPackN();try{burst(innerWidth/2,innerHeight*.6,60)}catch(e){}};
 $('#pkclear').onclick=()=>{const n=PACKS.length;PACKS.forEach(l=>{const p=l.split('|'),c=p.shift(),t=p.join('|'),i=Q[c].lastIndexOf(t);if(i>=0)Q[c].splice(i,1)});PACKS=[];store.set('ppde_packs',PACKS);renderPackN();$('#pkmsg').style.color='#fff';$('#pkmsg').textContent=n?`${n} Frage${n>1?'n':''} entfernt.`:'Kein Paket zum Entfernen.'};
 renderPackN();
+
+function RSM(home,key,info,go){const L=(document.documentElement.lang||'fr').slice(0,2);const TX={fr:['Reprendre la partie','Supprimer la partie enregistrée'],en:['Resume game','Delete saved game'],de:['Spiel fortsetzen','Gespeichertes Spiel löschen'],ar:['استئناف الجولة','حذف الجولة المحفوظة']}[L]||['Reprendre la partie','Supprimer'];
+ const h=document.querySelector(home);if(!h)return()=>{};const bar=document.createElement('div');bar.className='rsm';h.prepend(bar);
+ function upd(){let o=null;try{o=JSON.parse(localStorage.getItem(key))}catch(e){}if(!o){bar.style.display='none';return}let t='';try{t=info(o)}catch(e){}
+  bar.style.display='';bar.innerHTML=`<button class="rsm-go" type="button">▶ ${TX[0]}<small></small></button><button class="rsm-x" type="button" aria-label="${TX[1]}" title="${TX[1]}">✕</button>`;bar.querySelector('small').textContent=t;
+  bar.querySelector('.rsm-go').onclick=()=>{bar.style.display='none';go(o)};bar.querySelector('.rsm-x').onclick=()=>{if(confirm(TX[1]+' ?')){localStorage.removeItem(key);upd()}}}
+ new MutationObserver(upd).observe(h,{attributes:true,attributeFilter:['class']});upd();return upd}
+const RSMclear=k=>{try{localStorage.removeItem(k)}catch(e){}},RSMsave=(k,o)=>{try{localStorage.setItem(k,JSON.stringify(o))}catch(e){}};
+
+/* ---------- partie enregistrée ---------- */
+const GK=document.documentElement.lang==='de'?'ppde_game':'pp_game';
+function gSave(){try{if(!S.players.length)return;RSMsave(GK,{players:S.players,cur:S.cur,lives:S.lives,maxL:S.maxL,run:S.run||0,goal:S.goal,N,GOAL})}catch(e){}}
+const _st=start,_sp=spin,_fin=finish;
+start=function(){_st.apply(this,arguments);gSave()};
+spin=function(){if(!S.busy)gSave();return _sp.apply(this,arguments)};
+finish=function(){RSMclear(GK);return _fin.apply(this,arguments)};
+$('#play').onclick=start;$('#spin').onclick=spin;
+RSM('#home',GK,o=>o.players.map(p=>p.name+' '+p.score+' pts · '+p.box.length+'/'+(o.goal||o.GOAL)).join(' — '),o=>{unlock();N=o.N;GOAL=o.GOAL;Object.assign(S,{players:o.players,cur:o.cur,lives:o.lives,maxL:o.maxL,run:o.run,busy:false});if(o.goal)S.goal=o.goal;drawWheel();show('game');renderGame();SND.gold()});
+
 
 }
 </script>
