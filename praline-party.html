@@ -28,6 +28,14 @@ h1,h2,h3,.disp{font-family:Fredoka,Nunito,sans-serif;line-height:1.05;margin:0;t
 button{font:inherit;color:inherit;border:0;cursor:pointer;min-height:44px}
 button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+/* boutons du mode télé, façon boîte de pralines */
+#tvkHB .tvk-home{border-radius:20px;font-family:Fredoka;font-weight:700;color:var(--ink);margin-top:20px;transition:transform .1s}
+#tvkHB #tvkHBt{display:flex;align-items:center;justify-content:center;gap:14px;text-align:start;padding:12px 14px;font-size:20px;line-height:1.2;background:linear-gradient(160deg,#6a3520,#3a1a10);border:3px solid var(--gold);box-shadow:0 6px 0 #1a0a05,0 12px 24px rgba(0,0,0,.4),inset 0 0 0 2px #2a120a;color:var(--gold)}
+#tvkHB #tvkHBt:active{transform:translateY(4px);box-shadow:0 2px 0 #1a0a05}
+#tvkHB svg{width:68px;flex:none}
+#tvkHB small{font:600 14px/1.3 Nunito,system-ui,sans-serif;color:var(--ink);opacity:1;margin-top:3px}
+#tvkHB #tvkHBj{background:#2b150d;border:2px dashed var(--gold2);padding:13px;font-size:17px;margin-top:16px}
+body .tvbtn{background:linear-gradient(160deg,#6a3520,#3a1a10);border:2px solid var(--gold);border-right:0}
 </style>
 <style>
 .inf{display:inline-grid;place-items:center;min-width:26px;height:22px;padding:0 6px;border-radius:11px;background:linear-gradient(135deg,#ffd75a,#ff8a2a);color:#3a1d00;font-size:15px;vertical-align:middle;margin-left:4px}
@@ -488,7 +496,7 @@ function pData(d){if(!C||!d)return;$('#tvkDot').classList.add('on');note('');
  TVK._pc.onMsg&&TVK._pc.onMsg(d)}
 TVK.vibrate=()=>{try{navigator.vibrate&&navigator.vibrate([80,60,160])}catch(e){}};
 TVK.homeButtons=function(anchor,onHost,onJoin){if(!anchor||$('#tvkHB'))return;const w=document.createElement('div');w.id='tvkHB';
- w.innerHTML=`<button class="tvk-home" id="tvkHBt">${TX.btn}<small>${TX.sub}</small></button><button class="tvk-home j" id="tvkHBj">${TX.join}</button>`;anchor.parentNode.insertBefore(w,anchor.nextSibling);
+ w.innerHTML=`<button class="tvk-home" id="tvkHBt"><svg viewBox="0 0 72 56" aria-hidden="true"><path d="M27 9L20 2M45 9l7-7" stroke="#f4c24d" stroke-width="3" stroke-linecap="round"/><rect x="8" y="9" width="56" height="36" rx="8" fill="#f4c24d"/><rect x="12" y="13" width="48" height="28" rx="5" fill="#fff4e6"/><circle cx="36" cy="27" r="12" fill="#ff6f9c"/><path d="M36 27V15a12 12 0 0 1 10.400 6zM36 27l10.400 6A12 12 0 0 1 36 39zM36 27l-10.400 6a12 12 0 0 1 0-12z" fill="#f4c24d"/><circle cx="36" cy="27" r="3.500" fill="#4a2416"/><ellipse cx="17" cy="47" rx="12" ry="8" fill="#7a4022"/><path d="M8 47q4.500-5 9 0t9 0" stroke="#fff4e6" stroke-width="2.500" fill="none" stroke-linecap="round"/><ellipse cx="55" cy="47" rx="12" ry="8" fill="#a85a2e"/><path d="M46 47q4.500 5 9 0t9 0" stroke="#ffe08a" stroke-width="2.500" fill="none" stroke-linecap="round"/></svg><span>${TX.btn.replace(/^\S+\s/,'')}<small>${TX.sub}</small></span></button><button class="tvk-home j" id="tvkHBj">${TX.join.replace(/^\S+\s/,'')}</button>`;anchor.parentNode.insertBefore(w,anchor.nextSibling);
  $('#tvkHBt').onclick=onHost;$('#tvkHBj').onclick=onJoin};
 TVK.joinCode=()=>{const j=QS.get('join');return j?j.toUpperCase().slice(0,4):''};
 TVK.isPad=()=>!!C;
