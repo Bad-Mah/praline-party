@@ -328,8 +328,8 @@ main{max-width:520px;margin:0 auto;padding:8px 16px 28px}
 .surp.open .sbtn{opacity:1;transition:opacity .4s 1.2s}
 .surp .hintx{color:#e8dcff;font-weight:800;font-size:14px;margin-top:6px}
 .surp.open .hintx{display:none}
-.mystery{display:flex;gap:10px;align-items:center;margin-top:10px}
-.mystery div{flex:1;border-radius:16px;padding:10px;text-align:center;font-weight:800;font-size:12px;background:repeating-linear-gradient(45deg,rgba(255,255,255,.06) 0 8px,rgba(255,255,255,.02) 8px 16px);border:2px dashed rgba(255,215,90,.45);color:#d9c9a8}
+.mystery{display:flex;gap:10px;align-items:stretch;margin-top:10px}
+.mystery div{flex:1 1 0;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:4px;text-wrap:balance;border-radius:16px;padding:10px;text-align:center;font-weight:800;font-size:12px;background:repeating-linear-gradient(45deg,rgba(255,255,255,.06) 0 8px,rgba(255,255,255,.02) 8px 16px);border:2px dashed rgba(255,215,90,.45);color:#d9c9a8}
 .mystery div b{display:block;font-size:26px;line-height:1;color:#ffd75a}
 .mystery div.got{border-style:solid;background:rgba(255,215,90,.12);color:#fff}
 .progc{margin-top:16px;border-radius:22px;padding:14px;background:rgba(255,255,255,.06);border:1px solid rgba(255,215,90,.3)}
@@ -1035,8 +1035,8 @@ else surprise('Überraschung!',`Du hast schon ${TH[0]} Fragen gesammelt. Deine S
 function renderProg(){const n=known(),tot=CATS.reduce((t,c)=>t+Q[c.id].length,0),G=UNL>=2?tot:TH[UNL],M=UNL>=2?tot:TH[1],F=x=>x.toLocaleString('de-DE');
 document.querySelector('.hero h1').classList.toggle('legendt',UNL>=2);
 $('#progc').innerHTML=`<h3>Deine Wissenssammlung<span>${F(n)} / ${F(G)}</span></h3><div class="pbar"><i style="width:${Math.min(100,n/M*100)}%"></i>${UNL>=2?'':`<span class="mk" style="left:${TH[0]/M*100}%" data-l="${TH[0]}"></span><span class="mk" style="left:calc(100% - 4px)" data-l="${TH[1]}"></span>`}</div>
-<p class="prule"><b>${UNL>=2?'Alle Überraschungen sind freigeschaltet. Schaffst du die ganze Sammlung?':`Noch ${G-n} bis zur nächsten Überraschung.`}</b> Jede Frage, die zum ersten Mal richtig beantwortet wird, zählt 1 Punkt für die Sammlung. Endlos erzeugte Zufallsfragen (Rechnen, Hauptstädte…) zählen nicht.</p>
-<div class="mystery" style="margin-top:12px"><div class="${UNL>=1?'got':''}"><b>${UNL>=1?'Kurioses':'?'}</b>${UNL>=1?'+ Kino, Energie · 12er-Schachtel':`Überraschung bei ${TH[0]}`}</div><div class="${UNL>=2?'got':''}"><b>${UNL>=2?'Legende':'?'}</b>${UNL>=2?'Diamant, Krone':`Überraschung bei ${TH[1]}`}</div></div>`}
+<p class="prule"${UNL>=2?' style="margin-top:12px"':''}><b>${UNL>=2?'Alle Überraschungen sind freigeschaltet. Schaffst du die ganze Sammlung?':`Noch ${G-n} bis zur nächsten Überraschung.`}</b> Jede Frage, die zum ersten Mal richtig beantwortet wird, zählt 1 Punkt für die Sammlung. Endlos erzeugte Zufallsfragen (Rechnen, Hauptstädte…) zählen nicht.</p>
+<div class="mystery" style="margin-top:12px"><div class="${UNL>=1?'got':''}"><b>${UNL>=1?'Kurioses':'?'}</b>${UNL>=1?'<span>+ Kino, Energie<br>12er-Schachtel</span>':`Überraschung bei ${TH[0]}`}</div><div class="${UNL>=2?'got':''}"><b>${UNL>=2?'Legende':'?'}</b>${UNL>=2?'<span>Diamantpraline<br>Krone</span>':`Überraschung bei ${TH[1]}`}</div></div>`}
 /* rattrapage : les bonnes réponses déjà enregistrées comptent, on fête les paliers atteints */
 {const lv=lvlOf(known()),from=UNL;if(lv>from){UNL=lv;applyUnl();const go=k=>{if(k>lv)return renderHome();revealUnl(k,()=>go(k+1))};
 setTimeout(()=>{store.set('ppde_unl',lv);if($('#home').classList.contains('on'))go(from+1);else pendingUnl=lv},900)}}
