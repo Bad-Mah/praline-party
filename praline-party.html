@@ -350,6 +350,153 @@ main{max-width:520px;margin:0 auto;padding:8px 16px 28px}
 <canvas id="fx"></canvas>
 
 <script>
+/* TVK — mode télé + manettes commun aux jeux de la famille (PeerJS) */
+(function(){
+const L=(document.documentElement.lang||'fr').slice(0,2);
+const TX={
+fr:{btn:'📺 Mode télé + manettes',sub:'L’écran sur la télé, les téléphones en manettes',join:'📱 Rejoindre une partie télé',close:'Fermer',title:'Rejoins la partie !',scan:'Scanne avec l’appareil photo du téléphone, ou ouvre le jeu › Rejoindre et tape le code :',players:'Joueurs connectés',empty:'Les joueurs apparaissent ici quand ils scannent le QR code',need2:'Il faut au moins 2 joueurs',start:'Lancer la partie 🚀',loading:'Préparation de la salle…',err:'Connexion impossible : vérifie Internet et réessaie',wait:'En attente des joueurs…',jtitle:'Rejoindre la partie télé',jcode:'Code affiché sur la télé',jname:'Ton prénom',jgo:'Rejoindre ➜',badCode:'Le code fait 4 caractères',conn:'Connexion à la télé…',notFound:'Partie introuvable : vérifie le code sur la télé',lost:'Connexion perdue, reconnexion…',ended:'La partie télé est terminée',full:'La partie a déjà commencé ou est complète',joined:'Connecté ! Regarde ton prénom sur la télé',waitHost:'Le premier joueur lance la partie…',back:'Retour',leave:'Quitter la partie',over:'Partie terminée',again:'Rejouer',look:'Regarde la télé !',settings:'Réglages de la partie'},
+en:{btn:'📺 TV + controllers mode',sub:'The screen on the TV, phones as controllers',join:'📱 Join a TV game',close:'Close',title:'Join the game!',scan:'Scan with your phone camera, or open the game › Join and type the code:',players:'Connected players',empty:'Players appear here when they scan the QR code',need2:'At least 2 players needed',start:'Start the game 🚀',loading:'Setting up the room…',err:'Can’t connect: check the internet and try again',wait:'Waiting for players…',jtitle:'Join the TV game',jcode:'Code shown on the TV',jname:'Your first name',jgo:'Join ➜',badCode:'The code has 4 characters',conn:'Connecting to the TV…',notFound:'Game not found: check the code on the TV',lost:'Connection lost, reconnecting…',ended:'The TV game has ended',full:'The game has already started or is full',joined:'Connected! Look for your name on the TV',waitHost:'The first player starts the game…',back:'Back',leave:'Leave the game',over:'Game over',again:'Play again',look:'Look at the TV!',settings:'Game settings'},
+de:{btn:'📺 TV- + Controller-Modus',sub:'Das Bild auf dem Fernseher, Handys als Controller',join:'📱 Einem TV-Spiel beitreten',close:'Schließen',title:'Mach mit!',scan:'Mit der Handykamera scannen oder das Spiel öffnen › Beitreten und den Code eingeben:',players:'Verbundene Spieler',empty:'Die Spieler erscheinen hier, sobald sie den QR-Code scannen',need2:'Mindestens 2 Spieler nötig',start:'Spiel starten 🚀',loading:'Raum wird vorbereitet…',err:'Keine Verbindung: Internet prüfen und erneut versuchen',wait:'Warte auf Spieler…',jtitle:'Dem TV-Spiel beitreten',jcode:'Code auf dem Fernseher',jname:'Dein Vorname',jgo:'Beitreten ➜',badCode:'Der Code hat 4 Zeichen',conn:'Verbindung zum Fernseher…',notFound:'Spiel nicht gefunden: prüfe den Code auf dem Fernseher',lost:'Verbindung verloren, neuer Versuch…',ended:'Das TV-Spiel ist beendet',full:'Das Spiel läuft schon oder ist voll',joined:'Verbunden! Such deinen Namen auf dem Fernseher',waitHost:'Der erste Spieler startet das Spiel…',back:'Zurück',leave:'Spiel verlassen',over:'Spiel beendet',again:'Nochmal',look:'Schau auf den Fernseher!',settings:'Spieleinstellungen'},
+ar:{btn:'📺 وضع التلفاز + أجهزة التحكم',sub:'الشاشة على التلفاز والهواتف كأجهزة تحكم',join:'📱 انضم إلى لعبة التلفاز',close:'إغلاق',title:'انضم إلى اللعبة!',scan:'امسح الرمز بكاميرا الهاتف، أو افتح اللعبة › انضم واكتب الرمز:',players:'اللاعبون المتصلون',empty:'يظهر اللاعبون هنا عندما يمسحون رمز QR',need2:'يلزم لاعبان على الأقل',start:'ابدأ اللعبة 🚀',loading:'تجهيز الغرفة…',err:'تعذّر الاتصال: تحقق من الإنترنت وحاول مجددًا',wait:'في انتظار اللاعبين…',jtitle:'الانضمام إلى لعبة التلفاز',jcode:'الرمز الظاهر على التلفاز',jname:'اسمك',jgo:'انضم ⬅',badCode:'الرمز من 4 خانات',conn:'جارٍ الاتصال بالتلفاز…',notFound:'لم يتم العثور على اللعبة: تحقق من الرمز على التلفاز',lost:'انقطع الاتصال، إعادة المحاولة…',ended:'انتهت لعبة التلفاز',full:'بدأت اللعبة أو اكتمل العدد',joined:'متصل! ابحث عن اسمك على التلفاز',waitHost:'اللاعب الأول يبدأ اللعبة…',back:'رجوع',leave:'مغادرة اللعبة',over:'انتهت اللعبة',again:'العب مجددًا',look:'انظر إلى التلفاز!',settings:'إعدادات اللعبة'}}[L]||{};
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const st={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const QS=new URLSearchParams(location.search),PH=QS.get('ph');
+const OPT=PH?{host:PH.split(':')[0],port:+PH.split(':')[1]||9000,path:'/',secure:false,debug:0}:{debug:0};
+const LIBS={peer:'https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js',qr:'https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js'};
+const _lj={};function loadJS(u){return _lj[u]||(_lj[u]=new Promise((ok,ko)=>{const s=document.createElement('script');s.src=u;s.onload=ok;s.onerror=()=>{delete _lj[u];ko()};document.head.appendChild(s)}))}
+const COL=['#ff2e88','#2ec5ff','#3ddc97','#ffb703','#b388ff','#ff7a00','#ff5f5f','#7bdff2'],AV=['🦊','🐼','🐸','🦁','🐙','🦄','🐯','🐧'];
+const myId=(()=>{let v=st.get('tvk_cid',null);if(!v){v=Math.random().toString(36).slice(2,10);st.set('tvk_cid',v)}return v})();
+let wl=null;async function wake(){try{if('wakeLock' in navigator&&!wl){wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>wl=null)}}catch(e){}}
+const css=`.tvk-scr{display:none;position:relative;z-index:5;max-width:1100px;margin:0 auto;padding:max(14px,env(safe-area-inset-top)) 14px 20px;color:#fff;font-family:inherit}
+.tvk-scr.on{display:block}
+.tvk-top{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px}
+.tvk-chip{border:0;border-radius:999px;background:rgba(0,0,0,.35);color:#fff;font:inherit;font-weight:800;padding:9px 14px;cursor:pointer}
+.tvk-card{background:rgba(20,10,50,.55);border-radius:20px;padding:14px;margin-bottom:10px;backdrop-filter:blur(6px)}
+.tvk-card h2{margin:0 0 8px;text-align:center}
+.tvk-lbl{font-weight:800;font-size:14px;opacity:.85;margin-bottom:6px}
+.tvk-grid{display:grid;gap:10px}
+.tvk-qr{width:min(62vw,260px);margin:0 auto;background:#fff;border-radius:16px;padding:6px;aspect-ratio:1;display:grid;place-items:center}
+.tvk-qr:empty::after{content:'⏳';font-size:40px}.tvk-qr svg{width:100%;height:100%}
+.tvk-code{text-align:center;font-size:46px;font-weight:900;letter-spacing:10px;color:#ffd23f;text-shadow:0 4px 0 #0005}
+.tvk-url{text-align:center;font-size:13px;opacity:.8;word-break:break-all;margin:0}
+.tvk-hint{text-align:center;opacity:.85;font-weight:700}
+.tvk-pl{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}
+.tvk-p{background:rgba(0,0,0,.3);border-radius:14px;padding:10px;border-inline-start:6px solid var(--c);display:flex;align-items:center;gap:8px;font-size:17px}
+.tvk-p span{font-size:26px}.tvk-p b{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tvk-btn{display:block;width:100%;border:0;border-radius:18px;padding:15px;font:inherit;font-size:19px;font-weight:900;cursor:pointer;background:linear-gradient(#ffe27a,#ffb703);color:#3a1a00;box-shadow:0 6px 0 #0005;margin:8px 0}
+.tvk-btn:disabled{opacity:.5}.tvk-btn.alt{background:rgba(255,255,255,.16);color:#fff;box-shadow:none}
+.tvk-in{width:100%;border:0;border-radius:14px;padding:12px 14px;font:inherit;font-size:18px;font-weight:800;color:#2a0b55;box-sizing:border-box;margin-bottom:8px}
+.tvk-err{color:#ffd23f;font-weight:900;min-height:20px}
+.tvk-ctop{display:flex;align-items:center;gap:8px;background:rgba(0,0,0,.35);border-radius:16px;padding:8px 10px;margin-bottom:8px}
+.tvk-ctop .me{flex:1;font-size:18px;font-weight:900}.tvk-ctop .me small{opacity:.85;font-size:14px;margin-inline-start:6px}
+.tvk-dot{width:12px;height:12px;border-radius:50%;background:#ff4d6d;flex:none}.tvk-dot.on{background:#3ddc97}
+.tvk-note{background:#ff4d6d;border-radius:12px;padding:8px;text-align:center;font-weight:900;margin-bottom:8px}
+.tvk-wait{text-align:center;padding:26px 0 10px}.tvk-wait p{font-weight:900;font-size:19px;margin:8px 0}
+.tvk-spin{font-size:66px;display:inline-block;animation:tvkspin 3s linear infinite}@keyframes tvkspin{to{transform:rotate(360deg)}}
+.tvk-pod div{display:flex;justify-content:space-between;background:rgba(255,255,255,.14);border-radius:14px;padding:10px 14px;font-weight:900;font-size:17px;margin:6px 0}
+.tvk-pod div:first-child{background:linear-gradient(#ffe27a,#ffb703);color:#3a1a00;font-size:20px}
+.tvk-home{display:block;width:100%;border:0;border-radius:18px;padding:14px;font:inherit;font-size:18px;font-weight:900;cursor:pointer;margin:10px 0 0;background:linear-gradient(135deg,#00e5ff,#7b2ff7);color:#fff;box-shadow:0 6px 0 #0004}
+.tvk-home small{display:block;font-size:12.5px;opacity:.85}
+.tvk-home.j{background:rgba(255,255,255,.14);box-shadow:none;font-size:16px;margin-top:8px}
+.tvk-tvbar{position:fixed;top:8px;inset-inline-end:8px;z-index:60;display:flex;gap:6px;align-items:center;pointer-events:none}
+.tvk-tvbar span{background:rgba(0,0,0,.55);border-radius:12px;padding:6px 10px;font-weight:900;color:#fff;font-size:15px}
+@media (orientation:landscape) and (min-aspect-ratio:4/3){.tvk-grid{grid-template-columns:minmax(280px,.8fr) 1.2fr;align-items:start}.tvk-qr{width:min(42vh,300px)}}`;
+const sty=document.createElement('style');sty.textContent=css;document.head.appendChild(sty);
+function mk(id,html){const s=document.createElement('section');s.id=id;s.className='scr tvk-scr';s.innerHTML=html;document.body.appendChild(s);return s}
+function only(id){$$('.scr').forEach(s=>s.classList.toggle('on',s.id===id));scrollTo(0,0)}
+const TVK={T:TX,esc,COL,AV,host:null,pad:null,loadJS};
+/* ================= HÔTE ================= */
+let H=null;
+TVK.openHost=async function(cfg){/* cfg:{game,minPlayers,maxPlayers,settings(el),onStart(players),onData(i,d,p),onJoin(i),label} */
+ wake();if(!$('#tvkHost'))mk('tvkHost',`<div class="tvk-top"><button class="tvk-chip" id="tvkX">✕ ${TX.close}</button><span class="tvk-chip" id="tvkSt"></span></div>
+  <div class="tvk-grid"><div class="tvk-card"><h2>${TX.title}</h2><div class="tvk-qr" id="tvkQr"></div><p class="tvk-hint">${TX.scan}</p><div class="tvk-code" id="tvkCode">····</div><p class="tvk-url" id="tvkUrl"></p></div>
+  <div><div class="tvk-card"><div class="tvk-lbl">${TX.players}</div><div class="tvk-pl" id="tvkPl"></div></div><div class="tvk-card" id="tvkSet"><div class="tvk-lbl">${TX.settings}</div><div id="tvkSetIn"></div></div><button class="tvk-btn" id="tvkGo"></button></div></div>`);
+ if(H&&H.peer&&!H.peer.destroyed){H.cfg=cfg;TVK.lobby();return}
+ H={cfg,code:st.get('tvk_code_'+cfg.game,null)||gen(),lobby:[],conns:{},started:false};TVK.host=H;
+ $('#tvkX').onclick=()=>TVK.closeHost();$('#tvkGo').onclick=()=>{if(H.lobby.length>=(cfg.minPlayers||2))TVK.start()};
+ TVK.lobby();$('#tvkSt').textContent=TX.loading;
+ try{await Promise.all([loadJS(LIBS.peer),loadJS(LIBS.qr)])}catch(e){$('#tvkSt').textContent=TX.err;return}
+ peerUp()};
+const gen=()=>Array.from({length:4},()=>'ABCDEFGHJKMNPQRSTUVWXYZ23456789'[Math.random()*31|0]).join('');
+function peerUp(){const p=new Peer(H.cfg.game+'-'+H.code,OPT);H.peer=p;
+ p.on('open',()=>{st.set('tvk_code_'+H.cfg.game,H.code);$('#tvkSt').textContent=TX.wait;qr();TVK.lobby()});
+ p.on('error',e=>{if(e.type==='unavailable-id'){p.destroy();H.code=gen();peerUp();return}if(['network','server-error','socket-error','browser-incompatible'].includes(e.type))$('#tvkSt').textContent=TX.err});
+ p.on('disconnected',()=>{try{if(!p.destroyed)p.reconnect()}catch(e){}});
+ p.on('connection',c=>{c.on('data',d=>hData(c,d));c.on('close',()=>{for(const id in H.conns)if(H.conns[id]===c){delete H.conns[id];TVK.lobby();bcLobby();H.cfg.onLeave&&H.cfg.onLeave()}})})}
+TVK.joinURL=()=>location.origin+location.pathname+'?join='+H.code+'&stay'+(PH?'&ph='+PH:'');
+function qr(){try{const q=qrcode(0,'M');q.addData(TVK.joinURL());q.make();$('#tvkQr').innerHTML=q.createSvgTag({cellSize:6,margin:2,scalable:true})}catch(e){}$('#tvkCode').textContent=H.code;$('#tvkUrl').textContent=TVK.joinURL().replace(/^https?:\/\//,'').replace(/&stay.*$/,'')}
+function snd(c,o){try{if(c&&c.open)c.send(o)}catch(e){}}
+TVK.players=()=>H?H.lobby.map((p,i)=>({id:p.id,name:p.name,col:COL[i],av:AV[i],on:!!H.conns[p.id]})):[];
+TVK.bc=o=>{if(H)for(const id in H.conns)snd(H.conns[id],o)};
+TVK.send=(i,o)=>{if(H&&H.lobby[i])snd(H.conns[H.lobby[i].id],o)};
+TVK.connected=()=>H?H.lobby.map(p=>!!H.conns[p.id]):[];
+function bcLobby(){if(!H)return;const pl=TVK.players().map(p=>({n:p.name,c:p.col,a:p.av,on:p.on}));H.lobby.forEach((p,i)=>snd(H.conns[p.id],{t:'_lobby',players:pl,idx:i,started:H.started}))}
+function hData(c,d){if(!d||typeof d!=='object')return;
+ if(d.t==='_hello'){const name=String(d.name||'').slice(0,14).trim()||('J'+(H.lobby.length+1));let i=H.lobby.findIndex(p=>p.id===d.id);
+  if(i<0){if(H.started||H.lobby.length>=(H.cfg.maxPlayers||8)){snd(c,{t:'_full'});return}H.lobby.push({id:d.id,name});i=H.lobby.length-1}else if(!H.started)H.lobby[i].name=name;
+  H.conns[d.id]=c;c._rid=d.id;snd(c,{t:'_welcome',idx:i,col:COL[i],av:AV[i]});TVK.lobby();bcLobby();if(H.started&&H.cfg.onJoin)H.cfg.onJoin(i);return}
+ const i=H.lobby.findIndex(p=>p.id===c._rid);if(i<0)return;
+ if(d.t==='_start'&&i===0&&!H.started){TVK.start();return}
+ if(d.t==='_again'&&i===0){TVK.toLobby();return}
+ H.cfg.onData&&H.cfg.onData(i,d)}
+TVK.lobby=function(){if(!H||!$('#tvkHost'))return;const L=TVK.players(),mn=H.cfg.minPlayers||2;
+ $('#tvkPl').innerHTML=L.length?L.map(p=>`<div class="tvk-p" style="--c:${p.col}"><span>${p.av}</span><b>${esc(p.name)}</b>${p.on?'':'📴'}</div>`).join(''):`<p class="tvk-hint">${TX.empty}</p>`;
+ $('#tvkGo').disabled=L.length<mn;$('#tvkGo').textContent=L.length<mn?TX.need2:TX.start;
+ if(H.cfg.settings){$('#tvkSet').style.display='';H.cfg.settings($('#tvkSetIn'))}else $('#tvkSet').style.display='none'};
+TVK.showLobby=()=>{only('tvkHost');TVK.lobby();if(H&&H.peer&&H.peer.open)qr()};
+TVK.start=()=>{H.started=true;bcLobby();bar(true);H.cfg.onStart(TVK.players())};
+TVK.toLobby=()=>{if(!H)return;H.started=false;bar(false);H.cfg.onLobby&&H.cfg.onLobby();TVK.showLobby();bcLobby()};
+TVK.closeHost=()=>{if(H){TVK.bc({t:'_bye'});try{H.peer&&H.peer.destroy()}catch(e){}}H=null;TVK.host=null;bar(false);const cb=TVK._onClose;TVK._onClose=null;cb&&cb()};
+TVK.active=()=>!!(H&&H.started);
+function bar(on){let b=$('#tvkBar');if(!b){b=document.createElement('div');b.id='tvkBar';b.className='tvk-tvbar';document.body.appendChild(b)}b.innerHTML=on&&H?`<span>📱 ${H.code}</span>`:'';b.style.display=on?'':'none'}
+/* ================= MANETTE ================= */
+let C=null;
+TVK.openJoin=function(cfg,code){/* cfg:{game,onMsg(d),onLobby(),home()} */
+ TVK._pc=cfg;if(!$('#tvkJoin')){mk('tvkJoin',`<div class="tvk-top"><button class="tvk-chip" id="tvkJb">← ${TX.back}</button></div><div class="tvk-card"><h2>📱 ${TX.jtitle}</h2>
+  <div class="tvk-lbl" id="tvkJcL">${TX.jcode}</div><input class="tvk-in" id="tvkJc" maxlength="4" autocomplete="off" autocapitalize="characters" style="text-transform:uppercase;letter-spacing:8px;text-align:center;font-size:28px">
+  <div class="tvk-lbl">${TX.jname}</div><input class="tvk-in" id="tvkJn" maxlength="14" autocomplete="given-name"><div class="tvk-err" id="tvkJe"></div></div><button class="tvk-btn" id="tvkJg">${TX.jgo}</button>`);
+  mk('tvkPad',`<div class="tvk-ctop"><span class="tvk-dot" id="tvkDot"></span><span class="me" id="tvkMe"></span><button class="tvk-chip" id="tvkQ">✕</button></div><div class="tvk-note" id="tvkNote" style="display:none"></div><div id="tvkBody"></div>`);
+  $('#tvkJb').onclick=()=>{leave();cfg.home()};
+  $('#tvkJg').onclick=()=>{const c=$('#tvkJc').value.trim().toUpperCase().replace(/[^A-Z0-9]/g,''),n=$('#tvkJn').value.trim();if(c.length!==4){$('#tvkJe').textContent=TX.badCode;return}if(!n){$('#tvkJn').focus();return}st.set('tvk_name',n);go(c,n)};
+  $('#tvkJn').onkeydown=e=>{if(e.key==='Enter')$('#tvkJg').click()};
+  $('#tvkQ').onclick=()=>{if(confirm(TX.leave+' ?')){leave();TVK._pc.home()}}}
+ const n=st.get('tvk_name','');if(code&&n&&st.get('tvk_last_'+cfg.game,'')===code){go(code,n);return}
+ only('tvkJoin');$('#tvkJc').value=code||'';$('#tvkJn').value=n;$('#tvkJe').textContent='';$('#tvkJc').style.display=$('#tvkJcL').style.display=code?'none':'';setTimeout(()=>(code?$('#tvkJn'):$('#tvkJc')).focus(),150)};
+TVK.body=()=>$('#tvkBody');
+TVK.me=()=>C;
+TVK.act=o=>{if(C&&C.conn&&C.conn.open)C.conn.send(o);else retry()};
+TVK.wait=(t,e)=>{$('#tvkBody').innerHTML=`<div class="tvk-wait"><div class="tvk-spin">${e||'📺'}</div><p>${t}</p></div>`};
+TVK.head=extra=>{if(!C)return;$('#tvkMe').innerHTML=`<span style="color:${C.col||'#fff'}">${C.av||''} ${esc(C.name)}</span>${extra?`<small>${extra}</small>`:''}`};
+TVK.podium=(rows,txt)=>{$('#tvkBody').innerHTML=`<h2 style="text-align:center">🎉 ${txt||TX.over}</h2><div class="tvk-pod">${rows.map((r,i)=>`<div><span>${['🥇','🥈','🥉','🏅','🏅','🏅','🏅','🏅'][i]} ${esc(r.n)}</span><span>${r.s}</span></div>`).join('')}</div>${C&&C.idx===0?`<button class="tvk-btn" id="tvkAg">${TX.again}</button>`:`<p class="tvk-hint">${TX.look}</p>`}`;const b=$('#tvkAg');if(b)b.onclick=()=>TVK.act({t:'_again'})};
+async function go(code,name){wake();C={code,name,idx:-1,ok:false};only('tvkPad');TVK.head();TVK.wait(TX.conn,'📡');
+ try{await loadJS(LIBS.peer)}catch(e){TVK.wait(TX.err,'⚠️');return}
+ const p=new Peer(OPT);C.peer=p;p.on('open',()=>link());
+ p.on('error',e=>{if(e.type==='peer-unavailable'){if(!C.ok){leave();TVK.openJoin(TVK._pc,'');$('#tvkJe').textContent=TX.notFound}else retry()}else if(['network','server-error','socket-error'].includes(e.type))retry()});
+ p.on('disconnected',()=>{try{if(!p.destroyed)p.reconnect()}catch(e){}})}
+function link(){if(!C||!C.peer||C.peer.destroyed)return;try{const c=C.peer.connect(TVK._pc.game+'-'+C.code,{reliable:true});C.conn=c;
+ c.on('open',()=>c.send({t:'_hello',id:myId,name:C.name}));c.on('data',d=>pData(d));c.on('close',()=>retry());c.on('error',()=>retry())}catch(e){retry()}}
+let rt=0;function retry(){if(!C||rt)return;$('#tvkDot').classList.remove('on');if(C.ok)note(TX.lost);rt=setTimeout(()=>{rt=0;if(!C)return;if(C.peer&&C.peer.disconnected)try{C.peer.reconnect()}catch(e){}if(!C.conn||!C.conn.open)link()},1800)}
+function note(t){$('#tvkNote').textContent=t;$('#tvkNote').style.display=t?'':'none'}
+function leave(){if(C){try{C.peer&&C.peer.destroy()}catch(e){}}C=null}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){if(C||H)wake();if(C&&(!C.conn||!C.conn.open))retry()}});
+function pData(d){if(!C||!d)return;$('#tvkDot').classList.add('on');note('');
+ if(d.t==='_full'){leave();TVK.openJoin(TVK._pc,'');$('#tvkJe').textContent=TX.full;return}
+ if(d.t==='_bye'){leave();TVK._pc.home();return}
+ if(d.t==='_welcome'){C.ok=true;C.idx=d.idx;C.col=d.col;C.av=d.av;st.set('tvk_last_'+TVK._pc.game,C.code);TVK.head();return}
+ if(d.t==='_lobby'){C.lobby=d;if(!d.started){$('#tvkBody').innerHTML=`<div class="tvk-wait"><div class="tvk-spin">📺</div><p>${TX.joined}</p></div><div class="tvk-pl">${d.players.map((p,i)=>`<div class="tvk-p" style="--c:${p.c}"><span>${p.a}</span><b>${esc(p.n)}</b>${i===C.idx?'⭐':''}</div>`).join('')}</div>${C.idx===0?`<button class="tvk-btn" id="tvkSt0" ${d.players.length<2?'disabled':''}>${d.players.length<2?TX.need2:TX.start}</button>`:`<p class="tvk-hint">${TX.waitHost}</p>`}`;const b=$('#tvkSt0');if(b)b.onclick=()=>TVK.act({t:'_start'});TVK._pc.onLobby&&TVK._pc.onLobby()}return}
+ TVK._pc.onMsg&&TVK._pc.onMsg(d)}
+TVK.vibrate=()=>{try{navigator.vibrate&&navigator.vibrate([80,60,160])}catch(e){}};
+TVK.homeButtons=function(anchor,onHost,onJoin){if(!anchor||$('#tvkHB'))return;const w=document.createElement('div');w.id='tvkHB';
+ w.innerHTML=`<button class="tvk-home" id="tvkHBt">${TX.btn}<small>${TX.sub}</small></button><button class="tvk-home j" id="tvkHBj">${TX.join}</button>`;anchor.parentNode.insertBefore(w,anchor.nextSibling);
+ $('#tvkHBt').onclick=onHost;$('#tvkHBj').onclick=onJoin};
+TVK.joinCode=()=>{const j=QS.get('join');return j?j.toUpperCase().slice(0,4):''};
+TVK.isPad=()=>!!C;
+window.TVK=TVK;
+})();
+
+</script>
+<script>
 {
 const IC={
 vie:'<path d="M12 20s-7-4.4-9-8.6A4.8 4.8 0 0 1 12 6.6a4.8 4.8 0 0 1 9 4.8C19 15.6 12 20 12 20z"/>',
@@ -934,6 +1081,73 @@ finish=function(){RSMclear(GK);return _fin.apply(this,arguments)};
 $('#play').onclick=start;$('#spin').onclick=spin;
 RSM('#home',GK,o=>o.players.map(p=>p.name+' '+p.score+' pts · '+p.box.length+'/'+(o.goal||o.GOAL)).join(' — '),o=>{unlock();N=o.N;GOAL=o.GOAL;Object.assign(S,{players:o.players,cur:o.cur,lives:o.lives,maxL:o.maxL,run:o.run,busy:false});if(o.goal)S.goal=o.goal;drawWheel();show('game');renderGame();SND.gold()});
 
+
+/* ===== Praline Party : mode télé + manettes ===== */
+const PTX={fr:{spin:'Tourner la roue',turn:'C’est au tour de',you:'À toi de jouer !',youAns:'À toi de répondre !',bonus:'Réponds aussi : +50 points si c’est juste',sent:'Réponse envoyée ! Regarde la télé',pick:'Praline d’or : choisis ta catégorie',good:'Bonne réponse !',bad:'Raté…',late:'Trop tard !',was:'La réponse :',pts:'pts',boxes:'pralines',spinning:'La roue tourne…',bonusOk:'Bonus +50 !',look:'Regarde la télé !',answers:'répond'},
+ de:{spin:'Rad drehen',turn:'Dran ist',you:'Du bist dran!',youAns:'Du antwortest!',bonus:'Antworte auch: +50 Punkte, wenn es stimmt',sent:'Antwort gesendet! Schau auf den Fernseher',pick:'Goldpraline: wähle deine Kategorie',good:'Richtig!',bad:'Daneben…',late:'Zu spät!',was:'Die Antwort:',pts:'Pkt.',boxes:'Pralinen',spinning:'Das Rad dreht sich…',bonusOk:'Bonus +50!',look:'Schau auf den Fernseher!',answers:'antwortet'}}[(document.documentElement.lang||'fr').slice(0,2)]||{};
+const pCss=document.createElement('style');pCss.textContent=`body.rmt #ans{pointer-events:none}body.rmt #spin{opacity:.55}
+.ppad{display:grid;gap:10px;margin-top:8px}.ppad button{border:0;border-radius:18px;padding:14px 12px;font:inherit;font-size:18px;font-weight:800;background:#fff8ef;color:#2a140d;box-shadow:0 5px 0 #0004;text-align:start;display:flex;gap:10px;align-items:center;cursor:pointer}
+.ppad button b{flex:none;width:32px;height:32px;border-radius:10px;display:grid;place-items:center;background:var(--c,#ff6f9a);color:#fff}
+.ppad button.sel{background:#ffd23f}.ppad.done button:not(.sel){opacity:.45}
+.pspin{display:block;width:100%;border:0;border-radius:26px;padding:24px;font:inherit;font-size:28px;font-weight:900;cursor:pointer;background:linear-gradient(#ffe27a,#f4c24d);color:#3a1a00;box-shadow:0 8px 0 #0005;margin:14px 0}
+.pspin span{display:block;font-size:64px;line-height:1}.pq{font-size:21px;font-weight:800;line-height:1.25;margin:8px 0 4px}
+.pcat{display:flex;justify-content:space-between;font-weight:900;opacity:.9}.ptb{height:10px;border-radius:9px;background:rgba(255,255,255,.2);overflow:hidden;margin:8px 0}.ptb i{display:block;height:100%;background:#fff;transform-origin:left}
+.psc{display:grid;gap:6px;margin-top:14px}.psc div{display:flex;justify-content:space-between;background:rgba(0,0,0,.28);border-radius:12px;padding:8px 12px;font-weight:900;border-inline-start:6px solid var(--c)}.psc div.cur{background:rgba(255,210,63,.25)}
+.pres{text-align:center;padding:14px 0}.pres .e{font-size:62px}.pres h2{margin:6px 0}.pfact{background:rgba(0,0,0,.25);border-radius:14px;padding:10px 12px;font-size:15px;margin-top:8px}`;document.head.appendChild(pCss);
+let RM=null;
+function pState(){if(!RM)return;TVK.bc({t:'st',cur:S.cur,busy:S.busy,q:!!(S.q&&!S.q.done&&$('#qs').classList.contains('on')),goal:S.goal,pl:S.players.map(p=>({n:p.name,c:p.col,s:p.score,b:p.box.length}))})}
+let _pq=0;const pSoon=()=>{if(!RM||_pq)return;_pq=setTimeout(()=>{_pq=0;pState()},80)};
+function openPTV(){TVK._onClose=()=>{if(RM){N=RM.N;names=RM.names}RM=null;document.body.classList.remove('rmt');['#qs','#ps','#es'].forEach(s=>$(s).classList.remove('on'));clearInterval(S.timer);show('home');renderHome()};
+ TVK.openHost({game:'praline',minPlayers:2,maxPlayers:4,
+  settings:el=>{el.innerHTML=`<div class="seg three" id="tvGoal">${[[4,'Express'],[6,'Classique'],[9,'Longue']].map(([g,n])=>`<button data-g="${g}" aria-pressed="${GOAL===g}">${g} 🍫</button>`).join('')}</div>`;
+   el.querySelector('#tvGoal').onclick=e=>{const b=e.target.closest('button');if(!b)return;GOAL=+b.dataset.g;store.set('pp_goal',GOAL);TVK.lobby()}},
+  onStart:pl=>{const keep=RM&&RM.N?{N:RM.N,names:RM.names}:{N,names};RM={...keep,sp:{}};N=pl.length;names=pl.map(p=>p.name);document.body.classList.add('rmt');start();
+   S.players.forEach((p,i)=>p.col=TVK.COL[i]);renderGame();try{localStorage.removeItem(location.pathname.includes('-de')?'ppde_game':'pp_game')}catch(e){}pState()},
+  onData:(i,d)=>{if(!RM)return;
+   if(d.t==='spin'&&i===S.cur&&!S.busy&&$('#game').classList.contains('on')){spin();pState()}
+   else if(d.t==='pick'&&i===S.cur&&$('#ps').classList.contains('on')){const b=$(`#picks [data-c="${d.c}"]`);if(b)b.click()}
+   else if(d.t==='a'&&S.q&&!S.q.done&&RM.qn===d.qn){if(i===S.cur)answer(d.k);else if(RM.sp[i]==null){RM.sp[i]=d.k;TVK.send(i,{t:'ok'})}}},
+  onJoin:i=>{pState();if(RM&&RM.lastQ&&S.q&&!S.q.done)TVK.send(i,RM.lastQ)},
+  onLobby:()=>{clearInterval(S.timer);['#qs','#ps','#es'].forEach(s=>$(s).classList.remove('on'));if(RM){clearTimeout(RM.nt)}S.busy=true}});
+ TVK.showLobby()}
+const _prg=renderGame;renderGame=function(){_prg();pSoon()};
+const _pop=openPick;openPick=function(){_pop();if(RM)TVK.send(S.cur,{t:'pick',cats:CATS.map(c=>({id:c.id,n:c.s,c:c.c,h:P().box.includes(c.id)}))})};
+const _pask=ask;ask=function(cat,gold){_pask(cat,gold);if(!RM)return;RM.sp={};RM.qn=(RM.qn||0)+1;const c=CAT[cat];
+ RM.lastQ={t:'q',qn:RM.qn,cur:S.cur,cat:c.n,col:c.c,gold,q:$('#qt').textContent,o:S.q.opts.map(o=>o.t),TL};TVK.bc(RM.lastQ)};
+const _pans=answer;answer=function(i){const q=S.q;if(!q||q.done)return;const cur=S.cur;_pans(i);if(!RM)return;
+ const good=q.opts.findIndex(o=>o.ok),act=S.players[cur],okA=i>=0&&q.opts[i].ok;
+ S.players.forEach((p,j)=>{if(j===cur)return;const k=RM.sp[j];p._b=k!=null&&k===good?50:0;p.score+=p._b});
+ S.players.forEach((p,j)=>TVK.send(j,{t:'r',me:j===cur,ok:j===cur?okA:p._b>0,late:j===cur?i<0:RM.sp[j]==null,gain:j===cur?(okA?+($('#vpts').textContent.replace(/\D/g,'')):0):p._b,ans:q.opts[good].t,fact:q.fact,score:p.score,who:act.name,v:$('#vtxt').textContent}));
+ RM.lastQ=null;renderGame();clearTimeout(RM.nt);RM.nt=setTimeout(()=>{if(RM&&$('#qs').classList.contains('on'))$('#next').click()},6000)};
+const _paf=afterNext;afterNext=function(){_paf();pSoon()};
+const _psu=surprise;surprise=function(a,b,c,cb){_psu(a,b,c,cb);if(RM)setTimeout(()=>{if(RM&&$('#surp').classList.contains('on'))$('#sbtn').click()},5000)};
+const _pfi=finish;finish=function(w){_pfi(w);if(!RM)return;const ps=[...S.players].sort((a,b)=>b.box.length-a.box.length||b.score-a.score);
+ TVK.bc({t:'end',pod:ps.map(p=>({n:p.name,s:`${p.box.length} 🍫 · ${p.score.toLocaleString()} ${PTX.pts}`}))})};
+$('#again').onclick=()=>{$('#es').classList.remove('on');if(RM)TVK.toLobby();else start()};
+$('#menu').onclick=()=>{$('#es').classList.remove('on');if(RM)TVK.closeHost();else{show('home');renderHome()}};
+{const _ex=window.__exitGame;window.__exitGame=()=>{if(RM){TVK.toLobby();return}_ex()}}
+/* manette */
+let PP={};
+const PCFG={game:'praline',home:()=>{show('home');renderHome()},onMsg:d=>{const B=TVK.body(),me=TVK.me();
+ if(d.t==='st'){PP.st=d;if(Date.now()<(PP.hold||0)){clearTimeout(PP.ht);PP.ht=setTimeout(()=>PCFG.onMsg(PP.st),PP.hold-Date.now()+60);return}if(PP.inQ&&d.q)return;PP.inQ=false;const mine=d.cur===me.idx;TVK.head(`${d.pl[me.idx]?d.pl[me.idx].b+'/'+d.goal+' 🍫 · '+d.pl[me.idx].s+' '+PTX.pts:''}`);
+  const sc=`<div class="psc">${d.pl.map((p,i)=>`<div class="${i===d.cur?'cur':''}" style="--c:${p.c}"><span>${esc(p.n)}</span><span>${p.b}/${d.goal} 🍫 · ${p.s}</span></div>`).join('')}</div>`;
+  if(mine&&!d.busy){if(!PP.was)TVK.vibrate();PP.was=true;B.innerHTML=`<h2 style="text-align:center;color:#ffd23f">${PTX.you}</h2><button class="pspin" id="pspin"><span>🎡</span>${PTX.spin}</button>${sc}`;document.getElementById('pspin').onclick=()=>{TVK.act({t:'spin'});document.getElementById('pspin').disabled=true}}
+  else{PP.was=mine;B.innerHTML=`<div class="tvk-wait"><div class="tvk-spin">🎡</div><p>${mine?PTX.spinning:`${PTX.turn} <span style="color:${d.pl[d.cur].c}">${esc(d.pl[d.cur].n)}</span>`}</p><p class="tvk-hint">${PTX.look}</p></div>${sc}`}return}
+ if(d.t==='pick'){B.innerHTML=`<h2 style="text-align:center">✨ ${PTX.pick}</h2><div class="ppad">${d.cats.map(c=>`<button data-c="${c.id}" style="--c:${c.c}"><b>🍫</b>${esc(c.n)}${c.h?' ✓':''}</button>`).join('')}</div>`;
+  B.querySelector('.ppad').onclick=e=>{const b=e.target.closest('button');if(b)TVK.act({t:'pick',c:b.dataset.c})};return}
+ if(d.t==='q'){PP.inQ=true;PP.q=d;const mine=d.cur===me.idx;if(mine)TVK.vibrate();
+  B.innerHTML=`<div class="pcat"><span style="color:${d.col}">${d.gold?'✨ ':''}${esc(d.cat)}</span><span>${mine?PTX.youAns:esc((PP.st&&PP.st.pl[d.cur]||{}).n||'')+' '+PTX.answers}</span></div><div class="ptb"><i id="ptbi"></i></div><div class="pq">${esc(d.q)}</div>${mine?'':`<p class="tvk-hint" style="margin:2px 0">${PTX.bonus}</p>`}
+  <div class="ppad" id="ppad">${d.o.map((t,k)=>`<button data-k="${k}" style="--c:${['#ff6f9a','#3ddc97','#6f95ff','#ffb020'][k]}"><b>${'ABCD'[k]}</b>${esc(t)}</button>`).join('')}</div>`;
+  requestAnimationFrame(()=>{const b=document.getElementById('ptbi');if(b){b.style.transition=`transform ${d.TL}s linear`;b.style.transform='scaleX(0)'}});
+  document.getElementById('ppad').onclick=e=>{const b=e.target.closest('button');if(!b||PP.sent===d.qn)return;PP.sent=d.qn;b.classList.add('sel');document.getElementById('ppad').classList.add('done');TVK.act({t:'a',qn:d.qn,k:+b.dataset.k})};return}
+ if(d.t==='ok'){const p=document.getElementById('ppad');if(p)p.insertAdjacentHTML('afterend',`<p class="tvk-hint">✅ ${PTX.sent}</p>`);return}
+ if(d.t==='r'){PP.inQ=false;PP.hold=Date.now()+5200;TVK.head(d.score+' '+PTX.pts);(d.ok?SND.ok:SND.bad)();
+  B.innerHTML=`<div class="pres"><div class="e">${d.ok?'🎉':d.late?'⏰':'😬'}</div><h2>${d.me?esc(d.v):d.ok?PTX.bonusOk:d.late?PTX.late:PTX.bad}${d.ok&&d.gain?' +'+d.gain:''}</h2><p style="font-weight:900;font-size:18px">${PTX.was} ${esc(d.ans)}</p>${d.fact?`<div class="pfact">${esc(d.fact)}</div>`:''}<p class="tvk-hint">⭐ ${d.score} ${PTX.pts}</p></div>`;return}
+ if(d.t==='end'){TVK.podium(d.pod)}}};
+TVK.homeButtons($('#play'),()=>openPTV(),()=>TVK.openJoin(PCFG,''));
+if(TVK.joinCode())setTimeout(()=>TVK.openJoin(PCFG,TVK.joinCode()),0);
+setTimeout(()=>{const Nv=window.__NAV;if(!Nv)return;const h=Nv.home,b=Nv.back;Nv.home=()=>{try{return h()||!!document.querySelector('#tvkPad.on')}catch(e){return true}};Nv.back=()=>{if(document.querySelector('#tvkHost.on')){TVK.closeHost();return}if(document.querySelector('#tvkJoin.on')){document.querySelector('#tvkJb').click();return}b()}},0);
+window.__ptv={S:()=>S,RM:()=>RM};
 
 }
 </script>
